@@ -131,6 +131,11 @@ MIGRACOES = {
         -- Quantas peças iguais saem numa impressão: a preparação fixa divide-se por elas.
         ALTER TABLE pecas ADD COLUMN pecas_por_impressao INTEGER NOT NULL DEFAULT 1;
     """,
+    14: """
+        -- Estado de cada venda 3D (por_imprimir, impressa, entregue, paga). As vendas que já existiam
+        -- ficam como pagas; as novas começam em "por imprimir".
+        ALTER TABLE vendas ADD COLUMN estado TEXT NOT NULL DEFAULT 'paga';
+    """,
 }
 
 

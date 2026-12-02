@@ -588,3 +588,11 @@ details.guardadas[open] > summary { margin-bottom: .5rem; }
 @media (max-width: 640px) {
   .tabela-resumo td.inicio-grupo { border-left: 0; border-top: 1px dashed var(--border); padding-top: .4rem; margin-top: .2rem; }
 }
+/* Estado das encomendas 3D */
+.estado { display: inline-block; font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; font-weight: 600;
+          white-space: nowrap; vertical-align: middle; border: 1px solid var(--border); color: var(--text); }
+.estado::before { content: "●"; margin-right: .3rem; font-size: .65rem; vertical-align: 1px; }
+.estado-por_imprimir::before { color: var(--serie-4); }
+.estado-impressa::before { color: var(--serie-1); }
+.estado-entregue::before { color: var(--serie-7); }
+.estado-paga::before { color: var(--accent); }

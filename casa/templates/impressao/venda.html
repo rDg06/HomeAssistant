@@ -64,6 +64,11 @@
     <div class="campos">
       <label>Data<input type="date" name="data" value="{{ venda.data }}" required></label>
       <label>Cliente<input name="cliente" value="{{ venda.cliente }}" placeholder="opcional"></label>
+      <label>Estado
+        <select name="estado">
+          {% for chave, nome, _ in estados %}<option value="{{ chave }}" {{ 'selected' if venda.estado == chave }}>{{ nome }}</option>{% endfor %}
+        </select>
+      </label>
       <label>Portes / taxas (€)<input type="number" name="outros_custos" value="{{ '%g'|format(venda.outros_custos) if venda.outros_custos }}" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
       <label class="largo">Notas<input name="notas" value="{{ venda.notas }}" placeholder="opcional"></label>
     </div>

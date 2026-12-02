@@ -32,6 +32,41 @@
   </div>
 </div>
 
+{% if em_curso %}
+<section class="cartao" id="encomendas">
+  <h2>Encomendas em curso <span class="muted pequeno">· {{ em_curso|length }}</span></h2>
+  <div class="tabela">
+    <table class="responsiva">
+      <thead><tr><th>Data</th><th>Encomenda</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for v in em_curso %}
+          <tr>
+            <td data-rotulo="Data">{{ v.data|data_curta }}</td>
+            <td class="titulo">
+              {% if v.cliente %}{{ v.cliente }} <span class="muted pequeno">·</span> {% endif %}
+              <span class="{{ 'muted pequeno' if v.cliente }}">{% if v.pecas %}{{ v.pecas|map(attribute='nome')|join(', ') }}{% else %}{{ v.quantidade }}× {{ v.descricao }}{% endif %}</span>
+            </td>
+            <td class="num" data-rotulo="Total">{{ v.total|eur }}</td>
+            <td data-rotulo="Estado"><span class="estado estado-{{ v.estado }}">{{ v.estado|estado }}</span></td>
+            <td>
+              <div class="acoes">
+                {% set proximo, texto = seguinte_estado[v.estado] %}
+                <form method="post" action="{{ url_for('.mudar_estado', id=v.id) }}">
+                  <input type="hidden" name="estado" value="{{ proximo }}">
+                  <input type="hidden" name="mes" value="{{ mes }}">
+                  <button class="pequeno">{{ texto }}</button>
+                </form>
+                <a class="botao secundario pequeno" href="{{ url_for('.editar_venda', id=v.id) }}">Editar</a>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 <section class="cartao" id="vendas">
   <div class="cabecalho" style="margin-bottom: .5rem">
     <h2 style="margin: 0">Vendas de {{ nome_mes(mes) }}</h2>
@@ -55,6 +90,7 @@
                 {% else %}
                   {{ v.descricao }}{% if v.cliente %} <span class="muted">· {{ v.cliente }}</span>{% endif %}
                 {% endif %}
+                {% if v.estado != 'paga' %}<span class="estado estado-{{ v.estado }}">{{ v.estado|estado }}</span>{% endif %}
                 {% if v.notas %}<div class="muted pequeno">{{ v.notas }}</div>{% endif %}
               </td>
               <td class="num" data-rotulo="Quantidade">{{ v.quantidade }}</td>

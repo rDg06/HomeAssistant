@@ -123,7 +123,7 @@
           <input id="cliente" placeholder="ex.: Ana Silva" autocomplete="off">
         </label>
         <div class="acoes" style="justify-content: flex-start; margin-top: .75rem; flex-wrap: wrap">
-          <button type="button" class="secundario pequeno" id="copiar-lista">Copiar lista</button>
+          <button type="button" class="secundario pequeno" id="copiar-lista">Texto para o cliente</button>
           <button type="button" class="secundario pequeno" id="registar" title="Todos os pedidos ficam numa só venda">Registar como venda</button>
           <button type="button" class="perigo pequeno" id="esvaziar">Esvaziar</button>
         </div>
@@ -131,6 +131,19 @@
     </div>
   </div>
 </form>
+
+<dialog id="janela-cliente" class="janela" aria-labelledby="janela-cliente-titulo">
+  <div class="janela-cabecalho">
+    <h2 id="janela-cliente-titulo">Orçamento para o cliente</h2>
+    <button type="button" class="secundario pequeno" data-fechar aria-label="Fechar">✕</button>
+  </div>
+  <p class="muted pequeno" style="margin-top: 0">Só leva as peças e os preços (sem custos nem lucros). Podes mudar o texto antes de copiar.</p>
+  <textarea id="texto-cliente" rows="12" style="font-family: inherit"></textarea>
+  <div class="acoes" style="justify-content: flex-end; margin-top: .75rem; flex-wrap: wrap">
+    <a class="botao secundario" id="whatsapp-cliente" href="#" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a>
+    <button type="button" id="copiar-cliente">Copiar texto</button>
+  </div>
+</dialog>
 {% endblock %}
 
 {% block scripts %}
@@ -332,10 +345,29 @@
   });
 
   document.getElementById('copiar').addEventListener('click', e => copiar(linhaTexto(atual), e.currentTarget));
-  document.getElementById('copiar-lista').addEventListener('click', e => {
-    const total = orcamento.reduce((a, item) => a + item.total, 0);
-    copiar(orcamento.map(linhaTexto).join('\n') + `\nTotal: ${fmtEur(total)}`, e.currentTarget);
+  // Texto do orçamento para mandar ao cliente: peças, quantidades e preços (sem custos nem lucros).
+  function textoCliente() {
+    const cliente = document.getElementById('cliente').value.trim();
+    const hoje = new Date().toLocaleDateString('pt-PT');
+    const linhas = orcamento.map(i => `• ${i.nome}: ${i.qtd} × ${fmtEur(i.preco_unit)} = ${fmtEur(i.qtd * i.preco_unit)}`);
+    const total = orcamento.reduce((a, i) => a + i.qtd * i.preco_unit, 0);
+    return ['Orçamento de impressão 3D', ...(cliente ? [`Cliente: ${cliente}`] : []), `Data: ${hoje}`, '',
+            ...linhas, '', `Total: ${fmtEur(total)}`].join('\n');
+  }
+  const janelaCliente = document.getElementById('janela-cliente');
+  const textoClienteEl = document.getElementById('texto-cliente');
+  const ligarWhatsapp = () => {
+    document.getElementById('whatsapp-cliente').href = 'https://wa.me/?text=' + encodeURIComponent(textoClienteEl.value);
+  };
+  document.getElementById('copiar-lista').addEventListener('click', () => {
+    textoClienteEl.value = textoCliente();
+    ligarWhatsapp();
+    janelaCliente.showModal();
   });
+  textoClienteEl.addEventListener('input', ligarWhatsapp);
+  document.getElementById('copiar-cliente').addEventListener('click', e => copiar(textoClienteEl.value, e.currentTarget));
+  janelaCliente.querySelector('[data-fechar]').addEventListener('click', () => janelaCliente.close());
+  janelaCliente.addEventListener('click', e => { if (e.target === janelaCliente) janelaCliente.close(); });
 
   document.getElementById('registar').addEventListener('click', e => {
     const botao = e.currentTarget;

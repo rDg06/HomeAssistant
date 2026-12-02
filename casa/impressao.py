@@ -32,6 +32,17 @@ CONFIG_CAMPOS = [
 ]
 
 
+# Estados de uma venda, por ordem: (chave, nome, texto do botão que passa ao estado seguinte)
+ESTADOS = [
+    ("por_imprimir", "Por imprimir", "Marcar impressa"),
+    ("impressa", "Impressa", "Marcar entregue"),
+    ("entregue", "Entregue", "Marcar paga"),
+    ("paga", "Paga", None),
+]
+NOMES_ESTADO = {chave: nome for chave, nome, _ in ESTADOS}
+SEGUINTE_ESTADO = {ESTADOS[i][0]: (ESTADOS[i + 1][0], ESTADOS[i][2]) for i in range(len(ESTADOS) - 1)}
+
+
 def ler_config(db):
     return {r["chave"]: r["valor"] for r in db.execute("SELECT chave, valor FROM config")}
 
@@ -223,6 +234,11 @@ def _ir_para_vendas(mes=None):
     return url_for(".painel", mes=mes, _anchor="vendas")
 
 
+@bp.app_template_filter("estado")
+def _nome_estado(chave):
+    return NOMES_ESTADO.get(chave, chave)
+
+
 @bp.route("/")
 def painel():
     """Painel da impressão 3D: resumo do mês, peças guardadas, vendas do mês e registar venda."""
@@ -236,12 +252,18 @@ def painel():
            FROM vendas WHERE substr(data, 1, 7) = ? ORDER BY data DESC, id DESC""",
         (mes,),
     ).fetchall()
+    em_curso = db.execute(
+        """SELECT *, quantidade * preco_unit AS total FROM vendas WHERE estado != 'paga'
+           ORDER BY CASE estado WHEN 'por_imprimir' THEN 0 WHEN 'impressa' THEN 1 ELSE 2 END, data, id"""
+    ).fetchall()
     return render_template(
         "impressao/painel.html",
+        em_curso=_com_pecas(em_curso),
         mes=mes,
         resumo_mes=resumo_vendas(db, mes),
         resumo_ano=resumo_vendas(db, mes[:4]),
         vendas=_com_pecas(vendas_mes),
+        seguinte_estado=SEGUINTE_ESTADO,
     )
 
 
@@ -366,8 +388,8 @@ def nova_venda():
     cfg = ler_config(db)
     db.execute(
         """INSERT INTO vendas (data, peca_id, descricao, quantidade, preco_unit, custo_unit, mao_obra_unit, itens,
-                               outros_custos, cliente, notas)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                               outros_custos, cliente, notas, estado)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'por_imprimir')""",
         (
             data_venda,
             peca_id,
@@ -402,8 +424,9 @@ def registar_orcamento():
     except (KeyError, TypeError, ValueError, OverflowError):
         abort(400)
     db.execute(
-        """INSERT INTO vendas (data, descricao, quantidade, preco_unit, custo_unit, mao_obra_unit, itens, cliente)
-           VALUES (:data, :descricao, :quantidade, :preco_unit, :custo_unit, :mao_obra_unit, :itens, :cliente)""",
+        """INSERT INTO vendas (data, descricao, quantidade, preco_unit, custo_unit, mao_obra_unit, itens, cliente, estado)
+           VALUES (:data, :descricao, :quantidade, :preco_unit, :custo_unit, :mao_obra_unit, :itens, :cliente,
+                   'por_imprimir')""",
         dict(_colunas_venda(itens), data=date.today().isoformat(),
              cliente=str(pedidos[0].get("cliente") or "").strip()[:200]),
     )
@@ -442,7 +465,7 @@ def editar_venda(id):
         db.execute(
             """UPDATE vendas SET data = :data, peca_id = :peca_id, descricao = :descricao, quantidade = :quantidade,
                    preco_unit = :preco_unit, custo_unit = :custo_unit, mao_obra_unit = :mao_obra_unit, itens = :itens,
-                   outros_custos = :outros_custos, cliente = :cliente, notas = :notas
+                   outros_custos = :outros_custos, cliente = :cliente, notas = :notas, estado = :estado
                WHERE id = :id""",
             dict(
                 _colunas_venda(itens),
@@ -451,6 +474,7 @@ def editar_venda(id):
                 # A ligação à peça guardada só faz sentido numa venda de uma peça.
                 peca_id=venda["peca_id"] if len(itens) == 1 else None,
                 outros_custos=max(0.0, parse_num(f.get("outros_custos"))),
+                estado=f.get("estado") if f.get("estado") in NOMES_ESTADO else venda["estado"],
                 cliente=f.get("cliente", "").strip()[:200],
                 notas=f.get("notas", "").strip(),
             ),
@@ -458,8 +482,26 @@ def editar_venda(id):
         db.commit()
         flash("Venda atualizada.", "ok")
         return redirect(_ir_para_vendas(data_venda[:7]))
-    return render_template("impressao/venda.html", venda=venda, itens=_itens(db, venda),
+    return render_template("impressao/venda.html", venda=venda, itens=_itens(db, venda), estados=ESTADOS,
                            filamentos=_filamentos(db), cfg=ler_config(db))
+
+
+@bp.post("/vendas/<int:id>/estado")
+def mudar_estado(id):
+    """Passa a venda para outro estado (ex.: botão "Marcar impressa" nas encomendas em curso)."""
+    estado = request.form.get("estado")
+    if estado not in NOMES_ESTADO:
+        abort(400)
+    db = get_db()
+    venda = db.execute("SELECT descricao, cliente FROM vendas WHERE id = ?", (id,)).fetchone()
+    if venda is None:
+        abort(404)
+    db.execute("UPDATE vendas SET estado = ? WHERE id = ?", (estado, id))
+    db.commit()
+    quem = venda["cliente"] or venda["descricao"]
+    flash(f"{quem}: {NOMES_ESTADO[estado].lower()}.", "ok")
+    mes = request.form.get("mes", "")
+    return redirect(url_for(".painel", mes=mes if mes_valido(mes) else None))
 
 
 @bp.post("/vendas/<int:id>/apagar")
