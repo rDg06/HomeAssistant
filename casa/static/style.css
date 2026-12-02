@@ -568,3 +568,16 @@ details.guardadas[open] > summary { margin-bottom: .5rem; }
 .linha-guardada label.check { padding: 0; min-width: 0; overflow-wrap: anywhere; }
 .linha-guardada input[type=number] { padding: .3rem .4rem; }
 .linha-guardada input[type=checkbox] { flex: none; width: 1.1rem; height: 1.1rem; }
+/* Gastos: evolução do ano (barras de rendimentos e gastos por mês) */
+.legenda-ano { display: flex; gap: 1rem; font-size: .85rem; color: var(--muted); }
+.grafico-ano { overflow-x: auto; }
+.grafico-ano svg { width: 100%; min-width: 560px; height: auto; display: block; }
+.grelha-ano { stroke: var(--border); stroke-width: 1; }
+.grelha-ano.base { stroke: var(--muted); }
+.eixo-ano { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.eixo-ano.sem-dados { opacity: .5; }
+.barra-ano.serie-1 { fill: var(--serie-1); }
+.barra-ano.serie-2 { fill: var(--serie-2); }
+.alvo-ano { fill: transparent; }
+.mes-ano:hover .alvo-ano, .mes-ano:focus .alvo-ano { fill: var(--accent-soft); }
+.mes-ano:focus { outline: none; }

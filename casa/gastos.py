@@ -7,7 +7,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from . import ordem
 from .db import get_db
-from .util import data_valida, deslocar_mes, existe, hoje_mes, mes_valido, nome_mes, parse_num
+from .util import MESES_CURTOS, data_valida, deslocar_mes, existe, hoje_mes, mes_valido, nome_mes, num, parse_num
 
 bp = Blueprint("gastos", __name__, url_prefix="/gastos")
 
@@ -206,6 +206,82 @@ def lista():
         quem_padrao=quem_padrao(db),
         por_quem=por_quem,
         data_padrao=date.today().isoformat() if mes == hoje_mes() else f"{mes}-01",
+    )
+
+
+# Gráfico do ano (coordenadas do SVG em ano.html)
+GRAF_LARGURA, GRAF_ALTURA = 720, 250
+GRAF_ESQ, GRAF_DIR, GRAF_TOPO, GRAF_BASE = 58, 712, 14, 218
+BARRA, ESPACO_BARRAS, RAIO_BARRA = 15, 2, 4
+
+
+def _escala(maximo):
+    """Topo "redondo" do eixo (1, 2, 2,5 ou 5 × 10^n) acima do valor máximo."""
+    if maximo <= 0:
+        return 100
+    base = 10 ** math.floor(math.log10(maximo))
+    for f in (1, 2, 2.5, 5, 10):
+        if maximo <= f * base:
+            return f * base
+    return 10 * base
+
+
+def _barra(x, valor, escala):
+    """Caminho SVG de uma barra presa à base, com os cantos de cima arredondados (4 px)."""
+    altura = valor / escala * (GRAF_BASE - GRAF_TOPO)
+    if altura <= 0:
+        return None
+    topo = GRAF_BASE - altura
+    r = min(RAIO_BARRA, altura, BARRA / 2)
+    return (f"M{x:.1f},{GRAF_BASE} V{topo + r:.1f} Q{x:.1f},{topo:.1f} {x + r:.1f},{topo:.1f} "
+            f"H{x + BARRA - r:.1f} Q{x + BARRA:.1f},{topo:.1f} {x + BARRA:.1f},{topo + r:.1f} V{GRAF_BASE} Z")
+
+
+@bp.route("/ano")
+def ano():
+    """Evolução do ano: rendimentos, gastos e poupança de cada mês, e os totais."""
+    db = get_db()
+    primeiro = int(PRIMEIRO_MES[:4])
+    atual = int(mes_atual()[:4])
+    ano = min(max(request.args.get("ano", type=int) or atual, primeiro), atual + 1)
+    somas = lambda tabela: dict(db.execute(
+        f"SELECT substr(data, 6, 2), SUM(valor) FROM {tabela} WHERE substr(data, 1, 4) = ? GROUP BY 1", (str(ano),)
+    ).fetchall())
+    gastos_mes, rendimentos_mes = somas("gastos"), somas("rendimentos")
+
+    meses = []
+    for m in range(1, 13):
+        chave = f"{ano}-{m:02d}"
+        r, g = rendimentos_mes.get(f"{m:02d}", 0), gastos_mes.get(f"{m:02d}", 0)
+        meses.append({
+            "mes": chave, "curto": MESES_CURTOS[m - 1], "rendimentos": r, "gastos": g, "saldo": r - g,
+            "pct": (r - g) / r * 100 if r else None, "com_dados": bool(r or g),
+            "pode_abrir": PRIMEIRO_MES <= chave,
+        })
+    com_dados = [m for m in meses if m["com_dados"]]
+    total_r = sum(m["rendimentos"] for m in meses)
+    total_g = sum(m["gastos"] for m in meses)
+
+    # Geometria do gráfico de barras: rendimentos e gastos lado a lado em cada mês
+    escala = _escala(max([m["rendimentos"] for m in meses] + [m["gastos"] for m in meses]))
+    faixa = (GRAF_DIR - GRAF_ESQ) / 12
+    for i, m in enumerate(meses):
+        inicio = GRAF_ESQ + i * faixa
+        x = inicio + (faixa - 2 * BARRA - ESPACO_BARRAS) / 2
+        m.update(faixa_x=round(inicio, 1), centro=round(inicio + faixa / 2, 1),
+                 barra_r=_barra(x, m["rendimentos"], escala),
+                 barra_g=_barra(x + BARRA + ESPACO_BARRAS, m["gastos"], escala))
+    linhas = [{"y": round(GRAF_BASE - f * (GRAF_BASE - GRAF_TOPO), 1), "rotulo": num(escala * f, 0) + " €"}
+              for f in (0, .25, .5, .75, 1)]
+
+    return render_template(
+        "gastos/ano.html", ano=ano, anterior=ano - 1 if ano > primeiro else None,
+        seguinte=ano + 1 if ano <= atual else None, meses=meses, com_dados=com_dados,
+        total_r=total_r, total_g=total_g, saldo=total_r - total_g,
+        media_g=total_g / len(com_dados) if com_dados else 0,
+        linhas=linhas, faixa=round(faixa, 1), primeiro_mes=PRIMEIRO_MES,
+        graf={"largura": GRAF_LARGURA, "altura": GRAF_ALTURA, "esq": GRAF_ESQ, "dir": GRAF_DIR,
+              "topo": GRAF_TOPO, "base": GRAF_BASE},
     )
 
 

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block titulo %}Gastos de {{ ano }}{% endblock %}
+{% block conteudo %}
+{% include "gastos/_subnav.html" %}
+
+<div class="mes-nav">
+  {% if anterior %}
+    <a class="botao secundario pequeno" href="{{ url_for('.ano', ano=anterior) }}" title="Ano anterior">←</a>
+  {% else %}
+    <span class="botao secundario pequeno desativado" title="Os registos começam em {{ nome_mes(primeiro_mes) }}">←</span>
+  {% endif %}
+  <h1>{{ ano }}</h1>
+  {% if seguinte %}
+    <a class="botao secundario pequeno" href="{{ url_for('.ano', ano=seguinte) }}" title="Ano seguinte">→</a>
+  {% endif %}
+</div>
+
+<div class="numeros">
+  <div class="numero">
+    <div class="rotulo">Rendimentos em {{ ano }}</div>
+    <div class="valor">{{ total_r|eur }}</div>
+  </div>
+  <div class="numero">
+    <div class="rotulo">Gastos em {{ ano }}</div>
+    <div class="valor">{{ total_g|eur }}</div>
+    {% if com_dados %}<div class="extra muted">{{ media_g|eur }} por mês, em média</div>{% endif %}
+  </div>
+  <div class="numero">
+    <div class="rotulo">Poupança em {{ ano }}</div>
+    <div class="valor {{ 'negativo' if saldo < 0 else 'positivo' }}">{{ saldo|eur }}</div>
+    {% if total_r %}<div class="extra muted">{{ (saldo / total_r * 100)|round|int }}% do que entrou</div>{% endif %}
+  </div>
+</div>
+
+<section class="cartao">
+  <div class="cabecalho" style="margin-bottom: .25rem">
+    <h2 style="margin: 0">Mês a mês</h2>
+    <div class="legenda-ano" aria-hidden="true">
+      <span><span class="amostra serie-1"></span>Rendimentos</span>
+      <span><span class="amostra serie-2"></span>Gastos</span>
+    </div>
+  </div>
+  {% if com_dados %}
+    <div class="grafico-ano">
+      <svg viewBox="0 0 {{ graf.largura }} {{ graf.altura }}" role="img"
+           aria-label="Rendimentos e gastos de cada mês de {{ ano }}. Os valores estão na tabela por baixo.">
+        {% for l in linhas %}
+          <line class="grelha-ano{{ ' base' if loop.first }}" x1="{{ graf.esq }}" x2="{{ graf.dir }}" y1="{{ l.y }}" y2="{{ l.y }}"></line>
+          <text class="eixo-ano" x="{{ graf.esq - 8 }}" y="{{ l.y + 4 }}" text-anchor="end">{{ l.rotulo }}</text>
+        {% endfor %}
+        {% for m in meses %}
+          {% set dica = nome_mes(m.mes) ~ ': rendimentos ' ~ m.rendimentos|eur ~ ', gastos ' ~ m.gastos|eur ~ ', saldo ' ~ m.saldo|eur %}
+          {% if m.pode_abrir %}<a href="{{ url_for('.lista', mes=m.mes) }}" class="mes-ano">{% else %}<g class="mes-ano">{% endif %}
+            <title>{{ dica }}</title>
+            <rect class="alvo-ano" x="{{ m.faixa_x }}" y="{{ graf.topo }}" width="{{ faixa }}" height="{{ graf.altura - graf.topo }}"></rect>
+            {% if m.barra_r %}<path class="barra-ano serie-1" d="{{ m.barra_r }}"></path>{% endif %}
+            {% if m.barra_g %}<path class="barra-ano serie-2" d="{{ m.barra_g }}"></path>{% endif %}
+            <text class="eixo-ano{{ ' sem-dados' if not m.com_dados }}" x="{{ m.centro }}" y="{{ graf.base + 20 }}" text-anchor="middle">{{ m.curto }}</text>
+          {% if m.pode_abrir %}</a>{% else %}</g>{% endif %}
+        {% endfor %}
+      </svg>
+    </div>
+    <p class="muted pequeno" style="margin: .25rem 0 0">Passa o rato (ou toca) num mês para ver os valores; clica para abrir esse mês.</p>
+  {% else %}
+    <p class="vazio">Ainda não há rendimentos nem gastos em {{ ano }}.</p>
+  {% endif %}
+</section>
+
+{% if com_dados %}
+<section class="cartao">
+  <h2>Tabela</h2>
+  <div class="tabela">
+    <table class="responsiva">
+      <thead><tr><th>Mês</th><th class="num">Rendimentos</th><th class="num">Gastos</th><th class="num">Saldo</th><th class="num">Poupado</th></tr></thead>
+      <tbody>
+        {% for m in com_dados %}
+          <tr>
+            <td class="titulo"><a href="{{ url_for('.lista', mes=m.mes) }}">{{ nome_mes(m.mes) }}</a></td>
+            <td class="num" data-rotulo="Rendimentos">{{ m.rendimentos|eur }}</td>
+            <td class="num" data-rotulo="Gastos">{{ m.gastos|eur }}</td>
+            <td class="num {{ 'negativo' if m.saldo < 0 else 'positivo' }}" data-rotulo="Saldo">{{ m.saldo|eur }}</td>
+            <td class="num muted" data-rotulo="Poupado">{{ (m.pct|round|int ~ '%') if m.pct is not none else '—' }}</td>
+          </tr>
+        {% endfor %}
+        <tr class="total">
+          <td class="titulo">Total</td>
+          <td class="num" data-rotulo="Rendimentos">{{ total_r|eur }}</td>
+          <td class="num" data-rotulo="Gastos">{{ total_g|eur }}</td>
+          <td class="num {{ 'negativo' if saldo < 0 else 'positivo' }}" data-rotulo="Saldo">{{ saldo|eur }}</td>
+          <td class="num muted" data-rotulo="Poupado">{{ ((saldo / total_r * 100)|round|int ~ '%') if total_r else '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
