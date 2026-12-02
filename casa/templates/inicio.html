@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block conteudo %}
 <h1>Olá! 👋</h1>
-<p class="muted">Resumo da casa</p>
+<p class="muted">Resumo da casa · <a href="{{ url_for('resumo.pagina') }}">ver todos os meses →</a></p>
 <div class="grelha">
   <a class="cartao modulo" href="{{ url_for('gastos.lista') }}">
     <h2>💶 Gastos mensais</h2>

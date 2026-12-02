@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block titulo %}Resumo de {{ ano }}{% endblock %}
+{% block conteudo %}
+<div class="mes-nav">
+  {% if anterior %}
+    <a class="botao secundario pequeno" href="{{ url_for('.pagina', ano=anterior) }}" title="Ano anterior">←</a>
+  {% else %}
+    <span class="botao secundario pequeno desativado" title="Não há registos antes de {{ ano }}">←</span>
+  {% endif %}
+  <h1>Resumo de {{ ano }}</h1>
+  {% if seguinte %}<a class="botao secundario pequeno" href="{{ url_for('.pagina', ano=seguinte) }}" title="Ano seguinte">→</a>{% endif %}
+</div>
+
+<div class="numeros">
+  <div class="numero">
+    <div class="rotulo">💶 Gastos da casa</div>
+    <div class="valor">{{ total.gastos|eur }}</div>
+    <div class="extra muted">saldo <span class="{{ 'negativo' if total.saldo < 0 else 'positivo' }}">{{ total.saldo|eur }}</span></div>
+  </div>
+  <div class="numero">
+    <div class="rotulo">🖨️ Lucro da Impressão 3D</div>
+    <div class="valor {{ 'negativo' if total.vendas_lucro < 0 else 'positivo' }}">{{ total.vendas_lucro|eur }}</div>
+    <div class="extra muted">{{ total.vendas_faturado|eur }} faturado · {{ total.vendas_n }} venda(s)</div>
+  </div>
+  <div class="numero">
+    <div class="rotulo">🎂 Lucro dos bolos</div>
+    <div class="valor {{ 'negativo' if total.bolos_lucro < 0 else 'positivo' }}">{{ total.bolos_lucro|eur }}</div>
+    <div class="extra muted">{{ total.bolos_faturado|eur }} faturado · {{ total.bolos_n }} bolo(s)</div>
+  </div>
+</div>
+
+<section class="cartao">
+  <h2>Mês a mês</h2>
+  {% if meses %}
+    <div class="tabela">
+      <table class="responsiva tabela-resumo">
+        <thead>
+          <tr class="grupos">
+            <th></th><th colspan="3">💶 Casa</th><th colspan="2">🖨️ Impressão 3D</th><th colspan="2">🎂 Bolos</th>
+          </tr>
+          <tr>
+            <th>Mês</th>
+            <th class="num">Gastos</th><th class="num">Rendimentos</th><th class="num">Saldo</th>
+            <th class="num inicio-grupo">Faturado</th><th class="num">Lucro</th>
+            <th class="num inicio-grupo">Faturado</th><th class="num">Lucro</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in meses %}
+            <tr class="{{ 'sem-dados' if m.vazio }}">
+              <td class="titulo">{% if m.mes >= primeiro_mes %}<a href="{{ url_for('gastos.lista', mes=m.mes) }}">{{ nome_mes(m.mes) }}</a>{% else %}{{ nome_mes(m.mes) }}{% endif %}</td>
+              <td class="num" data-rotulo="Gastos da casa">{{ m.gastos|eur if m.gastos else '—' }}</td>
+              <td class="num" data-rotulo="Rendimentos">{{ m.rendimentos|eur if m.rendimentos else '—' }}</td>
+              <td class="num {{ 'negativo' if m.saldo < 0 else 'positivo' if m.saldo > 0 }}" data-rotulo="Saldo da casa">{{ m.saldo|eur if m.gastos or m.rendimentos else '—' }}</td>
+              <td class="num inicio-grupo" data-rotulo="3D faturado">
+                {% if m.vendas_n %}<a href="{{ url_for('impressao.painel', mes=m.mes) }}">{{ m.vendas_faturado|eur }}</a>{% else %}—{% endif %}
+              </td>
+              <td class="num {{ 'negativo' if m.vendas_lucro < 0 else 'positivo' if m.vendas_n }}" data-rotulo="3D lucro">{{ m.vendas_lucro|eur if m.vendas_n else '—' }}</td>
+              <td class="num inicio-grupo" data-rotulo="Bolos faturado">
+                {% if m.bolos_n %}<span>{{ m.bolos_faturado|eur }} <span class="muted pequeno">({{ m.bolos_n }})</span></span>{% else %}—{% endif %}
+              </td>
+              <td class="num {{ 'negativo' if m.bolos_lucro < 0 else 'positivo' if m.bolos_n }}" data-rotulo="Bolos lucro">{{ m.bolos_lucro|eur if m.bolos_n else '—' }}</td>
+            </tr>
+          {% endfor %}
+          <tr class="total">
+            <td class="titulo">Total de {{ ano }}</td>
+            <td class="num" data-rotulo="Gastos da casa">{{ total.gastos|eur }}</td>
+            <td class="num" data-rotulo="Rendimentos">{{ total.rendimentos|eur }}</td>
+            <td class="num {{ 'negativo' if total.saldo < 0 else 'positivo' }}" data-rotulo="Saldo da casa">{{ total.saldo|eur }}</td>
+            <td class="num inicio-grupo" data-rotulo="3D faturado">{{ total.vendas_faturado|eur }}</td>
+            <td class="num {{ 'negativo' if total.vendas_lucro < 0 else 'positivo' }}" data-rotulo="3D lucro">{{ total.vendas_lucro|eur }}</td>
+            <td class="num inicio-grupo" data-rotulo="Bolos faturado">{{ total.bolos_faturado|eur }}</td>
+            <td class="num {{ 'negativo' if total.bolos_lucro < 0 else 'positivo' }}" data-rotulo="Bolos lucro">{{ total.bolos_lucro|eur }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted pequeno" style="margin: .5rem 0 0">
+      O lucro da Impressão 3D já desconta os custos e os portes. Os bolos contam no mês da entrega
+      (ou no mês em que foi feito o orçamento, se não tiver data).
+    </p>
+  {% else %}
+    <p class="vazio">Ainda não há registos em {{ ano }}.</p>
+  {% endif %}
+</section>
+{% endblock %}

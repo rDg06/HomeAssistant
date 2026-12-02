@@ -28,7 +28,7 @@ def create_app(config=None):
 
     db.init_app(app)
 
-    from . import auth, backup, configuracoes, gastos, impressao, ordem, receitas
+    from . import auth, backup, configuracoes, gastos, impressao, ordem, receitas, resumo
 
     app.register_blueprint(auth.bp)
     app.before_request(auth.proteger)
@@ -38,6 +38,7 @@ def create_app(config=None):
     app.register_blueprint(receitas.bp)
     app.register_blueprint(configuracoes.bp)
     app.register_blueprint(ordem.bp)
+    app.register_blueprint(resumo.bp)
 
     # Páginas de erro em português e com o aspeto da app (também no telemóvel).
     ERROS = {
