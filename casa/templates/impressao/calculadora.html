@@ -81,6 +81,19 @@
     <div class="coluna">
       <!-- No telemóvel o preço fica sempre visível no fundo do ecrã enquanto se preenche o formulário. -->
       <a class="barra-preco" href="#resultado"><span>Preço final</span><b data-r="final">0,00 €</b></a>
+      <section class="cartao">
+        <h2>Orçamento</h2>
+        <div id="orcamento"></div>
+        <label style="margin-top: .75rem">Cliente (opcional, para registar a venda)
+          <input id="cliente" placeholder="ex.: Ana Silva" autocomplete="off">
+        </label>
+        <div class="acoes" style="justify-content: flex-start; margin-top: .75rem; flex-wrap: wrap">
+          <button type="button" class="secundario pequeno" id="copiar-lista">Texto para o cliente</button>
+          <button type="button" class="secundario pequeno" id="registar" title="Todos os pedidos ficam numa só venda">Registar como venda</button>
+          <button type="button" class="perigo pequeno" id="esvaziar">Esvaziar</button>
+        </div>
+      </section>
+
       <div class="destaque" id="resultado" aria-live="polite">
         <div class="muted-claro">Preço final</div>
         <div class="enorme" data-r="final">0,00 €</div>
@@ -113,19 +126,6 @@
         </table>
         <div class="acoes" style="justify-content: flex-start; margin-top: .75rem">
           <button type="button" class="secundario pequeno" id="copiar">Copiar resumo</button>
-        </div>
-      </section>
-
-      <section class="cartao">
-        <h2>Orçamento</h2>
-        <div id="orcamento"></div>
-        <label style="margin-top: .75rem">Cliente (opcional, para registar a venda)
-          <input id="cliente" placeholder="ex.: Ana Silva" autocomplete="off">
-        </label>
-        <div class="acoes" style="justify-content: flex-start; margin-top: .75rem; flex-wrap: wrap">
-          <button type="button" class="secundario pequeno" id="copiar-lista">Texto para o cliente</button>
-          <button type="button" class="secundario pequeno" id="registar" title="Todos os pedidos ficam numa só venda">Registar como venda</button>
-          <button type="button" class="perigo pequeno" id="esvaziar">Esvaziar</button>
         </div>
       </section>
     </div>
