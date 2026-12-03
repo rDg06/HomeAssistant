@@ -13,6 +13,53 @@ bp = Blueprint("receitas", __name__, url_prefix="/receitas")
 bp.before_request(precos.verificar_em_segundo_plano)
 
 TIPOS = ["Base", "Recheio", "Cobertura", "Outro"]
+
+# Estados de um orçamento de bolo, por ordem: (chave, nome, texto do botão que passa ao estado seguinte).
+# Os que estão "por confirmar" não contam nos totais (faturado, lucro) até serem confirmados.
+ESTADOS_BOLO = [
+    ("por_confirmar", "Por confirmar", "Confirmar"),
+    ("confirmado", "Confirmado", "Marcar feito"),
+    ("feito", "Feito", "Marcar entregue"),
+    ("entregue", "Entregue", "Marcar pago"),
+    ("pago", "Pago", None),
+]
+NOMES_ESTADO_BOLO = {chave: nome for chave, nome, _ in ESTADOS_BOLO}
+SEGUINTE_ESTADO_BOLO = {ESTADOS_BOLO[i][0]: (ESTADOS_BOLO[i + 1][0], ESTADOS_BOLO[i][2])
+                        for i in range(len(ESTADOS_BOLO) - 1)}
+CONTA = "estado != 'por_confirmar'"  # condição SQL dos orçamentos que contam nos totais
+
+
+@bp.app_template_filter("estado_bolo")
+def _nome_estado_bolo(chave):
+    return NOMES_ESTADO_BOLO.get(chave, chave)
+
+
+def quando(data_iso):
+    """"hoje", "amanhã", "daqui a 3 dias", "há 2 dias" a partir de uma data (ou "" sem data)."""
+    if not data_iso:
+        return ""
+    dias = (date.fromisoformat(data_iso) - date.today()).days
+    if dias == 0:
+        return "hoje"
+    if dias == 1:
+        return "amanhã"
+    if dias > 1:
+        return f"daqui a {dias} dias"
+    return "ontem" if dias == -1 else f"há {-dias} dias"
+
+
+def proximas_entregas(db):
+    """Orçamentos ainda não pagos: primeiro os que têm data (do mais próximo), depois os sem data."""
+    lista = []
+    for o in db.execute(
+        """SELECT * FROM orcamentos_bolo WHERE estado != 'pago'
+           ORDER BY data_entrega IS NULL, data_entrega, id"""
+    ).fetchall():
+        atrasado = bool(o["data_entrega"] and o["data_entrega"] < date.today().isoformat()
+                        and o["estado"] in ("por_confirmar", "confirmado", "feito"))
+        lista.append(dict(o, quando=quando(o["data_entrega"]), atrasado=atrasado,
+                          seguinte=SEGUINTE_ESTADO_BOLO.get(o["estado"])))
+    return lista
 UNIDADES = {"g": "€/kg", "ml": "€/L", "un": "€/un"}
 
 
@@ -362,28 +409,54 @@ PREDEFINICOES_BOLO = {
 
 
 def calcular_bolo(dados, custos):
-    """Custos e preço de um orçamento. `custos` é o custo atual de cada receita (de _custos).
-    Tem de dar o mesmo que calcular() em orcamento_bolo.html."""
+    """Custos e preço de um orçamento (ou de um pack). `custos` é o custo atual de cada receita (de _custos).
+    Tem de dar o mesmo que calcular() em orcamento_bolo.html.
+
+    A parte feita por medida (receitas, extras, luz, mão de obra) leva a margem e pode ter um preço final;
+    os packs juntam-se com o preço e o custo deles, sem margem."""
     r = {
         "ingredientes": sum(custos.get(l["id"], 0) * l["vezes"] for l in dados["receitas"]),
         "extras": sum(e["qtd"] * e["preco"] for e in dados["extras"]),
         "energia": dados["forno_min"] / 60 * dados["forno_w"] / 1000 * dados["preco_kwh"],
         "mao_obra": dados["horas"] * dados["valor_hora"],
     }
-    r["custo"] = sum(r.values())
-    r["margem"] = r["custo"] * dados["margem_pct"] / 100
-    r["preco_sugerido"] = r["custo"] + r["margem"]
-    r["preco"] = dados["preco_final"] if dados["preco_final"] is not None else r["preco_sugerido"]
+    r["custo_medida"] = sum(r.values())
+    r["margem"] = r["custo_medida"] * dados["margem_pct"] / 100
+    r["preco_medida"] = (dados["preco_final"] if dados["preco_final"] is not None
+                         else r["custo_medida"] + r["margem"])
+    packs = dados.get("packs", [])
+    r["packs_preco"] = sum(p["qtd"] * p["preco"] for p in packs)
+    r["packs_custo"] = sum(p["qtd"] * p["custo"] for p in packs)
+    r["custo"] = r["custo_medida"] + r["packs_custo"]
+    r["preco_sugerido"] = r["custo_medida"] + r["margem"] + r["packs_preco"]
+    r["preco"] = r["preco_medida"] + r["packs_preco"]
     r["lucro"] = r["preco"] - r["custo"]
     return r
 
 
-def _ler_orcamento(db):
-    """Lê o formulário do orçamento. Devolve (colunas, dados) ou None se faltar o nome."""
+def _packs(db, custos):
+    """Os packs com o custo atual (das receitas, extras, luz e mão de obra de cada um)."""
+    lista = []
+    for p in db.execute("SELECT * FROM packs ORDER BY nome COLLATE PT").fetchall():
+        dados = _dados_completos(json.loads(p["dados"] or "{}"))
+        custo = calcular_bolo(dict(dados, packs=[]), custos)["custo_medida"]
+        lista.append(dict(p, custo=custo, lucro=p["preco"] - custo, dados=dados))
+    return lista
+
+
+def _dados_completos(dados):
+    """Dados de um orçamento/pack com todas as chaves (os antigos ou vazios não têm algumas)."""
+    base = {"receitas": [], "extras": [], "forno_min": 0, "horas": 0, "preco_final": None, "packs": [],
+            **{campo: 0 for campo in PREDEFINICOES_BOLO}}
+    return {**base, **dados}
+
+
+def _ler_orcamento(db, sem_nome="Dá um nome ao orçamento (ex.: Bolo de anos da Maria)."):
+    """Lê o formulário do orçamento (ou do pack). Devolve (colunas, dados) ou None se faltar o nome."""
     f = request.form
     nome = f.get("nome", "").strip()
     if not nome:
-        flash("Dá um nome ao orçamento (ex.: Bolo de anos da Maria).", "erro")
+        flash(sem_nome, "erro")
         return None
     validas = {r[0]: r[1] for r in db.execute("SELECT id, nome FROM receitas")}
     receitas = []
@@ -396,10 +469,20 @@ def _ler_orcamento(db):
         q, p = max(0, parse_num(qtd, 1)), max(0, parse_num(preco))
         if nome_extra.strip() and q > 0 and p > 0:
             extras.append({"nome": nome_extra.strip()[:80], "qtd": q, "preco": p})
+    # Packs (preço por unidade escolhido no orçamento; o custo é o atual de cada pack)
+    info = {p["id"]: p for p in _packs(db, _custos(db))}
+    packs = []
+    for pack, qtd, preco in zip(f.getlist("pack_id"), f.getlist("pack_qtd"), f.getlist("pack_preco")):
+        q = max(0, parse_num(qtd, 1))
+        if pack.isdigit() and int(pack) in info and q > 0:
+            p = info[int(pack)]
+            packs.append({"id": p["id"], "nome": p["nome"], "qtd": q,
+                          "preco": max(0, parse_num(preco, p["preco"])), "custo": round(p["custo"], 4)})
     preco_final = parse_num(f.get("preco_final"), None)
     dados = {
         "receitas": receitas,
         "extras": extras,
+        "packs": packs,
         "forno_min": max(0, parse_num(f.get("forno_min"))),
         "horas": max(0, parse_num(f.get("horas"))),
         "preco_final": preco_final if preco_final is not None and preco_final >= 0 else None,
@@ -411,6 +494,7 @@ def _ler_orcamento(db):
         "data_entrega": data_valida(f.get("data_entrega")),
         "fatias": min(max(0, f.get("fatias", type=int) or 0), 10000),
         "notas": f.get("notas", "").strip(),
+        "estado": f.get("estado") if f.get("estado") in NOMES_ESTADO_BOLO else "por_confirmar",
     }
     return colunas, dados
 
@@ -433,14 +517,31 @@ def orcamentos():
     lista_orc = db.execute(
         "SELECT * FROM orcamentos_bolo ORDER BY COALESCE(data_entrega, criado_em) DESC, id DESC"
     ).fetchall()
-    # Cada bolo conta no mês da entrega (ou no mês em que foi feito o orçamento, se não tiver data).
+    # Cada bolo conta no mês da entrega (ou no mês em que foi feito o orçamento, se não tiver data);
+    # os orçamentos ainda por confirmar não contam.
     por_mes = db.execute(
-        """SELECT substr(COALESCE(data_entrega, criado_em), 1, 7) AS mes, COUNT(*) AS n,
-                  SUM(preco) AS faturado, SUM(custo) AS despesas, SUM(preco - custo) AS lucro
-           FROM orcamentos_bolo GROUP BY 1 ORDER BY 1 DESC"""
+        f"""SELECT substr(COALESCE(data_entrega, criado_em), 1, 7) AS mes, COUNT(*) AS n,
+                   SUM(preco) AS faturado, SUM(custo) AS despesas, SUM(preco - custo) AS lucro
+            FROM orcamentos_bolo WHERE {CONTA} GROUP BY 1 ORDER BY 1 DESC"""
     ).fetchall()
-    return render_template("receitas/orcamentos.html", orcamentos=lista_orc,
+    return render_template("receitas/orcamentos.html", orcamentos=lista_orc, entregas=proximas_entregas(db),
                            por_mes=[m for m in por_mes if mes_valido(m["mes"])])
+
+
+@bp.post("/orcamentos/<int:id>/estado")
+def estado_orcamento(id):
+    """Passa o orçamento para outro estado (ex.: botão "Marcar feito" nas próximas entregas)."""
+    estado = request.form.get("estado")
+    if estado not in NOMES_ESTADO_BOLO:
+        abort(400)
+    db = get_db()
+    orc = db.execute("SELECT nome FROM orcamentos_bolo WHERE id = ?", (id,)).fetchone()
+    if orc is None:
+        abort(404)
+    db.execute("UPDATE orcamentos_bolo SET estado = ? WHERE id = ?", (estado, id))
+    db.commit()
+    flash(f"{orc['nome']}: {NOMES_ESTADO_BOLO[estado].lower()}.", "ok")
+    return redirect(url_for(".orcamentos", _anchor="entregas"))
 
 
 @bp.route("/orcamentos/novo", methods=["GET", "POST"])
@@ -466,14 +567,15 @@ def orcamento(id=None):
                            preco=round(r["preco"], 2))
             if atual is None:
                 id = db.execute(
-                    """INSERT INTO orcamentos_bolo (nome, cliente, data_entrega, fatias, notas, dados, custo, preco)
-                       VALUES (:nome, :cliente, :data_entrega, :fatias, :notas, :dados, :custo, :preco)""",
+                    """INSERT INTO orcamentos_bolo (nome, cliente, data_entrega, fatias, notas, dados, custo, preco, estado)
+                       VALUES (:nome, :cliente, :data_entrega, :fatias, :notas, :dados, :custo, :preco, :estado)""",
                     colunas,
                 ).lastrowid
             else:
                 db.execute(
                     """UPDATE orcamentos_bolo SET nome = :nome, cliente = :cliente, data_entrega = :data_entrega,
-                       fatias = :fatias, notas = :notas, dados = :dados, custo = :custo, preco = :preco
+                       fatias = :fatias, notas = :notas, dados = :dados, custo = :custo, preco = :preco,
+                       estado = :estado
                        WHERE id = :id""",
                     dict(colunas, id=id),
                 )
@@ -489,6 +591,11 @@ def orcamento(id=None):
         if apagadas:
             flash("Já não existe(m): " + ", ".join(apagadas) + ". Escolhe outra receita e guarda.", "erro")
         dados["receitas"] = [l for l in dados["receitas"] if l["id"] in existentes]
+        dados = _dados_completos(dados)
+        packs_existentes = {r[0] for r in db.execute("SELECT id FROM packs")}
+        sem_pack = [p["nome"] for p in dados["packs"] if p["id"] not in packs_existentes]
+        if sem_pack:
+            flash("Pack(s) apagado(s): " + ", ".join(sem_pack) + ". Ao guardar, saem do orçamento.", "erro")
     else:
         # Orçamento novo: valores por defeito e os mesmos extras do último orçamento (caixa, velas...),
         # com o preço atual da lista de extras. No primeiro orçamento, os extras da lista que têm preço.
@@ -506,13 +613,78 @@ def orcamento(id=None):
             "forno_min": "",
             "horas": "",
             "preco_final": None,
+            "packs": [],
             **{campo: cfg.get(chave, 0) for campo, chave in PREDEFINICOES_BOLO.items()},
         }
+    return _formulario(db, custos, orc=atual, dados=dados)
+
+
+def _formulario(db, custos, orc=None, dados=None, pack=None):
+    """O formulário de um orçamento (orc) ou de um pack (pack): os dois usam orcamento_bolo.html."""
     return render_template(
-        "receitas/orcamento_bolo.html", orc=atual, dados=dados, grupos=_receitas_por_tipo(db, custos),
-        custos=custos, extras=_extras(db),
+        "receitas/orcamento_bolo.html", orc=orc, pack=pack, modo_pack=pack is not None,
+        dados=dados, grupos=_receitas_por_tipo(db, custos), estados=ESTADOS_BOLO,
+        custos=custos, extras=_extras(db), packs=_packs(db, custos),
         precos_extras={e["nome"].casefold(): e["preco"] for e in _extras(db) if e["preco"] > 0},
     )
+
+
+# ---------- Packs (produtos com preço fixo) ----------
+
+@bp.route("/packs")
+def packs():
+    db = get_db()
+    return render_template("receitas/packs.html", packs=_packs(db, _custos(db)))
+
+
+@bp.route("/packs/novo", methods=["GET", "POST"])
+@bp.route("/packs/<int:id>", methods=["GET", "POST"])
+def pack(id=None):
+    db = get_db()
+    atual = None
+    if id is not None:
+        atual = db.execute("SELECT * FROM packs WHERE id = ?", (id,)).fetchone()
+        if atual is None:
+            abort(404)
+    custos = _custos(db)
+    if request.method == "POST":
+        lido = _ler_orcamento(db, "Dá um nome ao pack (ex.: Pack 12 brigadeiros).")
+        if lido:
+            colunas, dados = lido
+            dados["packs"] = []  # um pack não leva outros packs
+            r = calcular_bolo(dados, custos)
+            valores = {"nome": colunas["nome"], "notas": colunas["notas"], "preco": round(r["preco"], 2),
+                       "dados": json.dumps(dados, ensure_ascii=False)}
+            try:
+                if atual is None:
+                    id = db.execute("INSERT INTO packs (nome, preco, dados, notas) VALUES (:nome, :preco, :dados, :notas)",
+                                    valores).lastrowid
+                else:
+                    db.execute("UPDATE packs SET nome = :nome, preco = :preco, dados = :dados, notas = :notas WHERE id = :id",
+                               dict(valores, id=id))
+                db.commit()
+            except sqlite3.IntegrityError:
+                flash(f"Já existe um pack chamado \"{colunas['nome']}\".", "erro")
+                return redirect(url_for(".pack", id=id) if id else url_for(".pack"))
+            flash(f"Pack \"{colunas['nome']}\" guardado: {eur(r['preco'])} (custo {eur(r['custo'])}).", "ok")
+            return redirect(url_for(".packs"))
+    if atual is not None:
+        dados = _dados_completos(json.loads(atual["dados"] or "{}"))
+        dados["preco_final"] = atual["preco"]
+    else:
+        cfg = {r["chave"]: r["valor"] for r in db.execute("SELECT chave, valor FROM config")}
+        dados = _dados_completos({"forno_min": "", "horas": "", "extras": [{"nome": "", "qtd": 1, "preco": ""}],
+                                  **{campo: cfg.get(chave, 0) for campo, chave in PREDEFINICOES_BOLO.items()}})
+    return _formulario(db, custos, dados=dados, pack=atual or {})
+
+
+@bp.post("/packs/<int:id>/apagar")
+def apagar_pack(id):
+    db = get_db()
+    db.execute("DELETE FROM packs WHERE id = ?", (id,))
+    db.commit()
+    flash("Pack apagado. As encomendas já feitas mantêm-se.", "ok")
+    return redirect(url_for(".packs"))
 
 
 @bp.post("/orcamentos/<int:id>/duplicar")
@@ -521,8 +693,9 @@ def duplicar_orcamento(id):
     if db.execute("SELECT 1 FROM orcamentos_bolo WHERE id = ?", (id,)).fetchone() is None:
         abort(404)
     novo = db.execute(
-        """INSERT INTO orcamentos_bolo (nome, cliente, data_entrega, fatias, notas, dados, custo, preco)
-           SELECT nome || ' (cópia)', '', NULL, fatias, notas, dados, custo, preco FROM orcamentos_bolo WHERE id = ?""",
+        """INSERT INTO orcamentos_bolo (nome, cliente, data_entrega, fatias, notas, dados, custo, preco, estado)
+           SELECT nome || ' (cópia)', '', NULL, fatias, notas, dados, custo, preco, 'por_confirmar'
+           FROM orcamentos_bolo WHERE id = ?""",
         (id,),
     ).lastrowid
     db.commit()

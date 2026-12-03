@@ -8,9 +8,47 @@
   <a class="botao" href="{{ url_for('.orcamento') }}">+ Novo orçamento</a>
 </div>
 
+{% if entregas %}
+<section class="cartao" id="entregas">
+  <h2>Próximas entregas <span class="muted pequeno">· {{ entregas|length }}</span>
+    {{ ajuda('Os orçamentos que ainda não estão pagos, do que tem a entrega mais próxima para o mais longe. Os que estão por confirmar não contam nos totais.') }}</h2>
+  <div class="tabela">
+    <table class="responsiva">
+      <thead><tr><th>Entrega</th><th>Bolo</th><th class="num">Preço</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for o in entregas %}
+          <tr>
+            <td data-rotulo="Entrega">
+              {% if o.data_entrega %}<span>{{ o.data_entrega|data_curta }}
+                <span class="pequeno {{ 'negativo' if o.atrasado else 'muted' }}">· {{ o.quando }}</span></span>
+              {% else %}<span class="muted">sem data</span>{% endif %}
+            </td>
+            <td class="titulo"><a href="{{ url_for('.orcamento', id=o.id) }}">{{ o.nome }}</a>
+              {% if o.cliente %}<span class="muted pequeno">· {{ o.cliente }}</span>{% endif %}</td>
+            <td class="num" data-rotulo="Preço">{{ o.preco|eur }}</td>
+            <td data-rotulo="Estado"><span class="estado estado-{{ o.estado }}">{{ o.estado|estado_bolo }}</span></td>
+            <td>
+              <div class="acoes">
+                {% if o.seguinte %}
+                  <form method="post" action="{{ url_for('.estado_orcamento', id=o.id) }}">
+                    <input type="hidden" name="estado" value="{{ o.seguinte[0] }}">
+                    <button class="pequeno">{{ o.seguinte[1] }}</button>
+                  </form>
+                {% endif %}
+                <a class="botao secundario pequeno" href="{{ url_for('.orcamento', id=o.id) }}">Abrir</a>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 {% if por_mes %}
 <section class="cartao">
-  <h2>Por mês {{ ajuda('Cada bolo conta no mês da entrega. As despesas são o custo total: ingredientes, caixa e extras, luz do forno e mão de obra.') }}</h2>
+  <h2>Por mês {{ ajuda('Cada bolo conta no mês da entrega, depois de confirmado. As despesas são o custo total: ingredientes, caixa e extras, luz do forno e mão de obra.') }}</h2>
   <div class="tabela">
     <table class="responsiva">
       <thead>
@@ -44,7 +82,8 @@
         {% for o in orcamentos %}
           <tr>
             <td data-rotulo="Entrega">{{ o.data_entrega|data_curta if o.data_entrega else '—' }}</td>
-            <td class="titulo"><a href="{{ url_for('.orcamento', id=o.id) }}">{{ o.nome }}</a></td>
+            <td class="titulo"><a href="{{ url_for('.orcamento', id=o.id) }}">{{ o.nome }}</a>
+              {% if o.estado != 'pago' %}<span class="estado estado-{{ o.estado }}">{{ o.estado|estado_bolo }}</span>{% endif %}</td>
             <td data-rotulo="Cliente">{{ o.cliente or '—' }}</td>
             <td class="num" data-rotulo="Fatias">{{ o.fatias or '—' }}</td>
             <td class="num muted" data-rotulo="Custo">{{ o.custo|eur }}</td>

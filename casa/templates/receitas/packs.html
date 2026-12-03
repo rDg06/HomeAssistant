@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Packs{% endblock %}
+{% block conteudo %}
+{% include "receitas/_subnav.html" %}
+<div class="cabecalho">
+  <h1>Packs</h1>
+  <a class="botao" href="{{ url_for('.pack') }}">+ Novo pack</a>
+</div>
+<p class="muted" style="margin-top: -.5rem">Produtos com preço fixo (ex.: Pack 12 brigadeiros, Caixa de bolachas). O custo vem das receitas,
+  da caixa e do trabalho e acompanha os preços dos ingredientes. Nos orçamentos, juntas os packs à encomenda.</p>
+
+<section class="cartao">
+  {% if packs %}
+    <div class="tabela">
+      <table class="responsiva">
+        <thead><tr><th>Pack</th><th class="num">Custo</th><th class="num">Preço</th><th class="num">Lucro</th><th class="num">Margem</th><th></th></tr></thead>
+        <tbody>
+          {% for p in packs %}
+            <tr>
+              <td class="titulo"><a href="{{ url_for('.pack', id=p.id) }}">{{ p.nome }}</a>
+                {% if p.notas %}<div class="muted pequeno" style="font-weight: 400">{{ p.notas }}</div>{% endif %}</td>
+              <td class="num muted" data-rotulo="Custo">{{ p.custo|eur }}</td>
+              <td class="num" data-rotulo="Preço"><b>{{ p.preco|eur }}</b></td>
+              <td class="num {{ 'negativo' if p.lucro < 0 else 'positivo' }}" data-rotulo="Lucro">{{ p.lucro|eur }}</td>
+              <td class="num muted" data-rotulo="Margem">{{ ((p.lucro / p.custo * 100)|round|int ~ '%') if p.custo else '—' }}</td>
+              <td>
+                <div class="acoes">
+                  <a class="botao secundario pequeno" href="{{ url_for('.pack', id=p.id) }}">Editar</a>
+                  <form method="post" action="{{ url_for('.apagar_pack', id=p.id) }}" data-confirmar="Apagar este pack?">
+                    <button class="perigo pequeno">Apagar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="vazio">Ainda não tens packs. Carrega em "+ Novo pack" para criar o primeiro (ex.: Pack 12 brigadeiros).</p>
+  {% endif %}
+</section>
+{% endblock %}

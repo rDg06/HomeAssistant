@@ -34,7 +34,8 @@ def pagina():
                                     SUM(quantidade * preco_unit - quantidade * custo_unit - outros_custos), COUNT(*)
                              FROM vendas WHERE substr(data, 1, 4) = ? GROUP BY 1""", ano)
     bolos = _por_mes(db, """SELECT substr(COALESCE(data_entrega, criado_em), 1, 7), SUM(preco), SUM(preco - custo), COUNT(*)
-                            FROM orcamentos_bolo WHERE substr(COALESCE(data_entrega, criado_em), 1, 4) = ?
+                            FROM orcamentos_bolo WHERE estado != 'por_confirmar'
+                            AND substr(COALESCE(data_entrega, criado_em), 1, 4) = ?
                             GROUP BY 1""", ano)
 
     meses = []

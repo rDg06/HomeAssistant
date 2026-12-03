@@ -79,9 +79,11 @@ def create_app(config=None):
             # Bolos do mês: orçamentos com entrega neste mês (ou feitos neste mês, se não tiverem data).
             bolos=con.execute(
                 """SELECT COUNT(*) AS n, COALESCE(SUM(preco), 0) AS total, COALESCE(SUM(preco - custo), 0) AS lucro
-                   FROM orcamentos_bolo WHERE substr(COALESCE(data_entrega, criado_em), 1, 7) = ?""",
+                   FROM orcamentos_bolo WHERE estado != 'por_confirmar'
+                   AND substr(COALESCE(data_entrega, criado_em), 1, 7) = ?""",
                 (mes,),
             ).fetchone(),
+            proxima_entrega=next(iter(receitas.proximas_entregas(con)), None),
         )
 
     return app

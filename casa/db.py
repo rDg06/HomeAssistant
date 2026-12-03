@@ -136,6 +136,34 @@ MIGRACOES = {
         -- ficam como pagas; as novas começam em "por imprimir".
         ALTER TABLE vendas ADD COLUMN estado TEXT NOT NULL DEFAULT 'paga';
     """,
+    15: """
+        -- Estado de cada orçamento de bolo (por_confirmar, confirmado, feito, entregue, pago).
+        -- Os que já existiam ficam pagos, menos os que têm entrega a partir de hoje, que ficam confirmados.
+        ALTER TABLE orcamentos_bolo ADD COLUMN estado TEXT NOT NULL DEFAULT 'pago';
+        UPDATE orcamentos_bolo SET estado = 'confirmado' WHERE data_entrega >= date('now', 'localtime');
+    """,
+    16: """
+        -- Packs do DeliciArt: produtos com preço fixo (ex.: Pack 12 brigadeiros, Caixa de bolachas). O custo
+        -- vem das receitas, extras, luz e mão de obra (em "dados", como nos orçamentos) e é calculado na hora.
+        CREATE TABLE IF NOT EXISTS packs (
+            id INTEGER PRIMARY KEY,
+            nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            preco REAL NOT NULL DEFAULT 0,
+            dados TEXT NOT NULL DEFAULT '{}',
+            notas TEXT NOT NULL DEFAULT ''
+        );
+    """,
+    17: """
+        -- Garante a tabela dos packs nas bases de dados que já tinham passado a versão 16 com outra alteração
+        -- (um teste do campo "tipo" que foi desfeito). Nas outras não faz nada.
+        CREATE TABLE IF NOT EXISTS packs (
+            id INTEGER PRIMARY KEY,
+            nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            preco REAL NOT NULL DEFAULT 0,
+            dados TEXT NOT NULL DEFAULT '{}',
+            notas TEXT NOT NULL DEFAULT ''
+        );
+    """,
 }
 
 

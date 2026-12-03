@@ -18,6 +18,10 @@
     <h2>🎂 Bolos</h2>
     <div class="valor-grande">{{ bolos.total|eur }}</div>
     <p class="muted">{{ bolos.n }} {{ 'bolo' if bolos.n == 1 else 'bolos' }} em {{ nome_mes(mes) }} · lucro {{ bolos.lucro|eur }}</p>
+    {% if proxima_entrega %}
+      <p class="pequeno" style="margin-bottom: 0">Próxima: <b>{{ proxima_entrega.nome }}</b>
+        {% if proxima_entrega.quando %}<span class="{{ 'negativo' if proxima_entrega.atrasado else 'muted' }}">· {{ proxima_entrega.quando }}</span>{% endif %}</p>
+    {% endif %}
   </a>
 </div>
 {% endblock %}

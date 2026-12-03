@@ -596,3 +596,8 @@ details.guardadas[open] > summary { margin-bottom: .5rem; }
 .estado-impressa::before { color: var(--serie-1); }
 .estado-entregue::before { color: var(--serie-7); }
 .estado-paga::before { color: var(--accent); }
+/* Estado dos orçamentos de bolos (usa o mesmo .estado das encomendas 3D) */
+.estado-por_confirmar::before { color: var(--serie-0); }
+.estado-confirmado::before { color: var(--serie-4); }
+.estado-feito::before { color: var(--serie-1); }
+.estado-pago::before { color: var(--accent); }
