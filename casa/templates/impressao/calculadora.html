@@ -180,14 +180,21 @@
     return r;
   }
 
+  const centimos = v => Math.round(v * 100) / 100;
+  // Total e lucro de um pedido do orçamento ao cêntimo (também para os pedidos já guardados neste navegador).
+  const totalPedido = i => centimos(i.preco_unit * i.qtd);
+  const lucroPedido = i => centimos(i.qtd * (i.preco_unit - i.custo_unit));
+
   function pedido(campos, r) {
     return {
       nome: String(campos.nome || '').trim() || 'Impressão 3D',
       qtd: r.qtd,
       preco_unit: Math.round(r.unit * 100) / 100,
       custo_unit: Math.round((r.producao + r.extra) * 100) / 100,
-      total: r.final,
-      lucro: r.lucro_total,
+      // Total e lucro com o preço e o custo já arredondados ao cêntimo: são os valores que ficam na venda,
+      // e assim as linhas do orçamento somam certo.
+      total: centimos(Math.round(r.unit * 100) / 100 * r.qtd),
+      lucro: centimos(r.qtd * (Math.round(r.unit * 100) / 100 - Math.round((r.producao + r.extra) * 100) / 100)),
       lucro_mo: r.lucro_mo,
       campos,
     };
@@ -224,7 +231,7 @@
     setTimeout(() => (botao.textContent = original), 1500);
   }
 
-  const linhaTexto = i => `${i.nome}${i.qtd > 1 ? ` (${i.qtd} un.)` : ''}: ${fmtEur(i.total)}`;
+  const linhaTexto = i => `${i.nome}${i.qtd > 1 ? ` (${i.qtd} un.)` : ''}: ${fmtEur(totalPedido(i))}`;
 
   // Orçamento (fica guardado neste navegador até registares ou esvaziares).
   let orcamento = [];
@@ -250,21 +257,21 @@
         if (item.qtd > 1) nome.insertAdjacentHTML('beforeend', ` <span class="muted pequeno">(${item.qtd} un.)</span>`);
         const lucro = tr.insertCell();
         lucro.className = 'num muted pequeno';
-        lucro.textContent = 'lucro ' + fmtEur(item.lucro);
+        lucro.textContent = 'lucro ' + fmtEur(lucroPedido(item));
         const total = tr.insertCell();
         total.className = 'num';
-        total.textContent = fmtEur(item.total);
+        total.textContent = fmtEur(totalPedido(item));
         const botoes = tr.insertCell();
         botoes.innerHTML = '<div class="acoes">'
           + (item.campos ? `<button type="button" class="secundario pequeno" data-editar="${i}" title="Pôr na calculadora para mudar">✎</button>` : '')
           + `<button type="button" class="perigo pequeno" data-i="${i}" title="Remover">✕</button></div>`;
       });
-      const soma = k => orcamento.reduce((a, item) => a + item[k], 0);
+      const soma = f => centimos(orcamento.reduce((a, item) => a + f(item), 0));
       const tr = tabela.insertRow();
       tr.className = 'total';
       tr.insertCell().textContent = 'Total';
-      Object.assign(tr.insertCell(), { className: 'num muted pequeno', textContent: 'lucro ' + fmtEur(soma('lucro')) });
-      Object.assign(tr.insertCell(), { className: 'num', textContent: fmtEur(soma('total')) });
+      Object.assign(tr.insertCell(), { className: 'num muted pequeno', textContent: 'lucro ' + fmtEur(soma(lucroPedido)) });
+      Object.assign(tr.insertCell(), { className: 'num', textContent: fmtEur(soma(totalPedido)) });
       tr.insertCell();
       caixa.append(tabela);
     }
