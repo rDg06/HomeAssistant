@@ -5,6 +5,7 @@ from datetime import date, datetime
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from . import ordem, precos
+from .pedidos import ligar as ligar_pedido, obter as obter_pedido
 from .db import get_db
 from .util import data_valida, eur, mes_valido, parse_num, sem_acentos
 
@@ -539,9 +540,19 @@ def estado_orcamento(id):
     if orc is None:
         abort(404)
     db.execute("UPDATE orcamentos_bolo SET estado = ? WHERE id = ?", (estado, id))
+    _acompanhar_pedido(db, id, estado)
     db.commit()
     flash(f"{orc['nome']}: {NOMES_ESTADO_BOLO[estado].lower()}.", "ok")
     return redirect(url_for(".orcamentos", _anchor="entregas"))
+
+
+def _acompanhar_pedido(db, orcamento_id, estado):
+    """O pedido de onde saiu o orçamento fica "aceite" quando o orçamento é confirmado (ou volta a
+    "orçamentado" se o orçamento voltar a "por confirmar"). Um pedido recusado não muda."""
+    db.execute(
+        """UPDATE pedidos SET estado = ? WHERE orcamento_id = ? AND estado != 'recusado'""",
+        ("orcamentado" if estado == "por_confirmar" else "aceite", orcamento_id),
+    )
 
 
 @bp.route("/orcamentos/novo", methods=["GET", "POST"])
@@ -571,6 +582,8 @@ def orcamento(id=None):
                        VALUES (:nome, :cliente, :data_entrega, :fatias, :notas, :dados, :custo, :preco, :estado)""",
                     colunas,
                 ).lastrowid
+                # Orçamento feito a partir de um pedido: ficam ligados
+                ligar_pedido(db, request.form.get("pedido_id", type=int), "orcamentado", orcamento_id=id)
             else:
                 db.execute(
                     """UPDATE orcamentos_bolo SET nome = :nome, cliente = :cliente, data_entrega = :data_entrega,
@@ -579,6 +592,7 @@ def orcamento(id=None):
                        WHERE id = :id""",
                     dict(colunas, id=id),
                 )
+            _acompanhar_pedido(db, id, colunas["estado"])
             db.commit()
             flash(f"Orçamento \"{colunas['nome']}\" guardado: {eur(r['preco'])}.", "ok")
             return redirect(url_for(".orcamento", id=id))
@@ -616,13 +630,21 @@ def orcamento(id=None):
             "packs": [],
             **{campo: cfg.get(chave, 0) for campo, chave in PREDEFINICOES_BOLO.items()},
         }
-    return _formulario(db, custos, orc=atual, dados=dados)
+    # Orçamento novo a partir de um pedido: já vem com o cliente, a data e o que foi pedido
+    pedido = obter_pedido(db, request.args.get("pedido", type=int)) if atual is None else None
+    pre = None
+    if pedido:
+        primeira = pedido["descricao"].strip().splitlines()[0] if pedido["descricao"].strip() else ""
+        pre = {"nome": primeira[:120], "cliente": pedido["cliente"], "data_entrega": pedido["data_pretendida"] or "",
+               "notas": "\n".join(t for t in (pedido["descricao"], pedido["notas"]) if t)}
+    return _formulario(db, custos, orc=atual, dados=dados, pedido=pedido, pre=pre)
 
 
-def _formulario(db, custos, orc=None, dados=None, pack=None):
-    """O formulário de um orçamento (orc) ou de um pack (pack): os dois usam orcamento_bolo.html."""
+def _formulario(db, custos, orc=None, dados=None, pack=None, pedido=None, pre=None):
+    """O formulário de um orçamento (orc) ou de um pack (pack): os dois usam orcamento_bolo.html.
+    `pedido` e `pre`: orçamento novo feito a partir de um pedido (e os valores que vêm dele)."""
     return render_template(
-        "receitas/orcamento_bolo.html", orc=orc, pack=pack, modo_pack=pack is not None,
+        "receitas/orcamento_bolo.html", orc=orc, pack=pack, modo_pack=pack is not None, pedido=pedido, pre=pre or {},
         dados=dados, grupos=_receitas_por_tipo(db, custos), estados=ESTADOS_BOLO,
         custos=custos, extras=_extras(db), packs=_packs(db, custos),
         precos_extras={e["nome"].casefold(): e["preco"] for e in _extras(db) if e["preco"] > 0},

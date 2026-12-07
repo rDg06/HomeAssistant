@@ -83,9 +83,14 @@
       <a class="barra-preco" href="#resultado"><span>Preço final</span><b data-r="final">0,00 €</b></a>
       <section class="cartao">
         <h2>Orçamento</h2>
+        {% if pedido %}
+          <p class="aviso ok pequeno" style="margin: 0 0 .75rem">Pedido{{ ' de ' ~ pedido.cliente if pedido.cliente }}:
+            <b>{{ pedido.descricao }}</b>{% if pedido.data_pretendida %} · para {{ pedido.data_pretendida|data_curta }}{% endif %}
+            {% if pedido.notas %}<br><span class="muted">{{ pedido.notas }}</span>{% endif %}</p>
+        {% endif %}
         <div id="orcamento"></div>
         <label style="margin-top: .75rem">Cliente (opcional, para registar a venda)
-          <input id="cliente" placeholder="ex.: Ana Silva" autocomplete="off">
+          <input id="cliente" placeholder="ex.: Ana Silva" autocomplete="off" value="{{ pedido.cliente if pedido }}">
         </label>
         <div class="acoes" style="justify-content: flex-start; margin-top: .75rem; flex-wrap: wrap">
           <button type="button" class="secundario pequeno" id="copiar-lista">Texto para o cliente</button>
@@ -151,7 +156,8 @@
 {% include "impressao/_formula.html" %}
 <script>
   const CFG = {{ cfg|tojson }};
-  const URL_ORCAMENTO = {{ url_for('.registar_orcamento')|tojson }};
+  // Com um pedido aberto, a venda fica ligada a ele (e o pedido passa a aceite)
+  const URL_ORCAMENTO = {{ url_for('.registar_orcamento', pedido=pedido.id if pedido else none)|tojson }};
   const CHAVE = 'casa-orcamento-3d';
   // Campos guardados com cada pedido, para o poder voltar a pôr na calculadora e editar.
   const CAMPOS = ['nome', 'filamento_id', 'gramas', 'qtd', 'horas_h', 'horas_m', 'trabalho_min', 'pecas_por_impressao',

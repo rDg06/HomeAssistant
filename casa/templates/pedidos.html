@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ajuda %}
+{% block titulo %}{{ 'Editar pedido' if atual else 'Pedidos' }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <h1>{{ 'Editar pedido' if atual else 'Pedidos' }}</h1>
+  {% if atual %}<a class="botao secundario" href="{{ url_for('.lista') }}">Todos os pedidos</a>{% endif %}
+</div>
+{% if not atual %}
+  <p class="muted" style="margin-top: -.5rem">Regista aqui o que os clientes te pedem. Depois carregas em "Fazer orçamento" e abre o
+    orçamento de bolos ou a calculadora da Impressão 3D, já com o cliente e o pedido.</p>
+{% endif %}
+
+<section class="cartao">
+  {% if not atual %}<h2>Novo pedido</h2>{% endif %}
+  <form method="post" action="{{ url_for('.editar', id=atual.id) if atual else url_for('.lista') }}" class="campos">
+    <label>Cliente<input name="cliente" value="{{ atual.cliente if atual }}" placeholder="ex.: Ana Silva" autocomplete="off"></label>
+    <label><span>Contacto {{ ajuda('Telefone, Instagram ou e-mail, para responderes com o orçamento. Opcional.') }}</span>
+      <input name="contacto" value="{{ atual.contacto if atual }}" placeholder="opcional" autocomplete="off"></label>
+    <label>Para
+      <select name="area">
+        {% for chave, nome in areas.items() %}<option value="{{ chave }}" {{ 'selected' if atual and atual.area == chave }}>{{ nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Para quando<input type="date" name="data_pretendida" value="{{ atual.data_pretendida or '' if atual }}"></label>
+    {% if atual %}
+      <label>Estado
+        <select name="estado">
+          {% for chave, nome in estados %}<option value="{{ chave }}" {{ 'selected' if atual.estado == chave }}>{{ nome }}</option>{% endfor %}
+        </select>
+      </label>
+    {% endif %}
+    <label class="largo">O que foi pedido
+      <textarea name="descricao" rows="3" required placeholder="ex.: Bolo de anos para 20 pessoas, tema unicórnio · ou: 10 porta-chaves com nome">{{ atual.descricao if atual }}</textarea></label>
+    <label class="largo">Notas<input name="notas" value="{{ atual.notas if atual }}" placeholder="opcional: cores, alergias, orçamento do cliente…"></label>
+    <div class="acoes" style="justify-content: flex-start">
+      <button type="submit">{{ 'Guardar pedido' if atual else 'Registar pedido' }}</button>
+      {% if atual %}<a class="botao secundario" href="{{ url_for('.lista') }}">Cancelar</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+{% if not atual %}
+<section class="cartao">
+  <div class="cabecalho" style="margin-bottom: .5rem">
+    <h2 style="margin: 0">{{ 'Todos os pedidos' if ver == 'todos' else 'Em aberto' }} <span class="muted pequeno">· {{ pedidos|length }}</span></h2>
+    {% if ver == 'todos' %}
+      <a class="pequeno" href="{{ url_for('.lista') }}">Só os em aberto</a>
+    {% elif n_todos > pedidos|length %}
+      <a class="pequeno" href="{{ url_for('.lista', ver='todos') }}">Ver todos ({{ n_todos }})</a>
+    {% endif %}
+  </div>
+  {% if pedidos %}
+    <div class="tabela">
+      <table class="responsiva">
+        <thead><tr><th>Para quando</th><th>Pedido</th><th>Área</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          {% for p in pedidos %}
+            <tr>
+              <td data-rotulo="Para quando">{{ p.data_pretendida|data_curta if p.data_pretendida else '—' }}</td>
+              <td class="titulo">
+                {% if p.cliente %}{{ p.cliente }}{% if p.contacto %} <span class="muted pequeno">· {{ p.contacto }}</span>{% endif %}{% endif %}
+                <div class="{{ 'muted pequeno' if p.cliente }}" style="font-weight: 400; white-space: pre-line">{{ p.descricao }}</div>
+                {% if p.notas %}<div class="muted pequeno" style="font-weight: 400">{{ p.notas }}</div>{% endif %}
+                {% if p.orcamento_id %}
+                  <div class="pequeno" style="font-weight: 400">→ <a href="{{ url_for('receitas.orcamento', id=p.orcamento_id) }}">{{ p.orcamento_nome }}</a>
+                    · {{ p.orcamento_preco|eur }} · {{ p.orcamento_estado|estado_bolo }}</div>
+                {% elif p.venda_id %}
+                  <div class="pequeno" style="font-weight: 400">→ venda de {{ p.venda_total|eur }} · {{ p.venda_estado|estado }}</div>
+                {% endif %}
+              </td>
+              <td data-rotulo="Área"><span class="etiqueta">{{ areas[p.area] }}</span></td>
+              <td data-rotulo="Estado"><span class="estado estado-pedido-{{ p.estado }}">{{ p.estado|estado_pedido }}</span></td>
+              <td>
+                <div class="acoes">
+                  {% if p.estado in ('novo', 'orcamentado') %}
+                    <a class="botao pequeno" href="{{ url_for('.fazer_orcamento', id=p.id) }}">{{ 'Abrir orçamento' if p.orcamento_id else 'Fazer orçamento' }}</a>
+                  {% endif %}
+                  <a class="botao secundario pequeno" href="{{ url_for('.editar', id=p.id) }}">Editar</a>
+                  {% if p.estado in ('novo', 'orcamentado') %}
+                    <form method="post" action="{{ url_for('.mudar_estado', id=p.id) }}" data-confirmar="Marcar como recusado?">
+                      <input type="hidden" name="estado" value="recusado"><input type="hidden" name="ver" value="{{ ver }}">
+                      <button class="secundario pequeno" title="O cliente não avançou">Recusado</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('.apagar', id=p.id) }}" data-confirmar="Apagar este pedido?">
+                    <button class="perigo pequeno">Apagar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="vazio">{{ 'Ainda não há pedidos.' if ver == 'todos' else 'Não há pedidos em aberto.' }}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

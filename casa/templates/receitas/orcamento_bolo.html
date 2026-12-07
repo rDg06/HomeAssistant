@@ -69,7 +69,12 @@
   <div class="aviso erro">Ainda não tens receitas. <a href="{{ url_for('.nova') }}">Cria primeiro a massa e o recheio</a> para o custo dos ingredientes entrar aqui.</div>
 {% endif %}
 
+{% if pedido %}
+  <div class="aviso ok">A fazer o orçamento do pedido{{ ' de ' ~ pedido.cliente if pedido.cliente }}:
+    <b>{{ pedido.descricao }}</b>{% if pedido.data_pretendida %} · para {{ pedido.data_pretendida|data_curta }}{% endif %}</div>
+{% endif %}
 <form method="post" id="orcamento">
+  {% if pedido %}<input type="hidden" name="pedido_id" value="{{ pedido.id }}">{% endif %}
   <div class="grelha">
     <div class="coluna">
       <section class="cartao">
@@ -83,9 +88,9 @@
         {% else %}
         <h2>O bolo</h2>
         <div class="campos">
-          <label class="largo">Nome<input name="nome" value="{{ orc.nome if orc }}" required placeholder="ex.: Bolo de anos da Maria"></label>
-          <label>Cliente<input name="cliente" value="{{ orc.cliente if orc }}" placeholder="opcional" autocomplete="off"></label>
-          <label>Data de entrega<input type="date" name="data_entrega" value="{{ orc.data_entrega or '' if orc }}"></label>
+          <label class="largo">Nome<input name="nome" value="{{ orc.nome if orc else pre.nome }}" required placeholder="ex.: Bolo de anos da Maria"></label>
+          <label>Cliente<input name="cliente" value="{{ orc.cliente if orc else pre.cliente }}" placeholder="opcional" autocomplete="off"></label>
+          <label>Data de entrega<input type="date" name="data_entrega" value="{{ (orc.data_entrega or '') if orc else pre.data_entrega }}"></label>
           <label><span>Estado {{ ajuda('Por confirmar: ainda é só um orçamento e não conta nos totais. Depois: confirmado, feito, entregue e pago.') }}</span>
             <select name="estado">
               {% for chave, nome, _ in estados %}<option value="{{ chave }}" {{ 'selected' if (orc.estado if orc else 'por_confirmar') == chave }}>{{ nome }}</option>{% endfor %}
@@ -180,7 +185,7 @@
           <label><span>Preço do bolo (€) {{ ajuda('Opcional: o preço da parte feita por medida (receitas, caixa, trabalho). Deixa vazio para usar o sugerido. Os packs somam o preço deles.') }}</span>
           {% endif %}
             <input type="number" name="preco_final" step="0.01" min="0" inputmode="decimal" value="{{ n(dados.preco_final) }}"></label>
-          <label class="largo">Notas<textarea name="notas" rows="3" placeholder="{{ 'sabores, quantidade, embalagem…' if modo_pack else 'sabor, tema, mensagem no bolo, alergias…' }}">{{ pack.notas if modo_pack else (orc.notas if orc) }}</textarea></label>
+          <label class="largo">Notas<textarea name="notas" rows="3" placeholder="{{ 'sabores, quantidade, embalagem…' if modo_pack else 'sabor, tema, mensagem no bolo, alergias…' }}">{{ pack.notas if modo_pack else (orc.notas if orc else pre.notas) }}</textarea></label>
         </div>
       </section>
     </div>

@@ -5,6 +5,7 @@ from datetime import date
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from . import ordem
+from .pedidos import ligar as ligar_pedido, obter as obter_pedido
 from .db import get_db
 from .util import data_valida, existe, hoje_mes, mes_valido, parse_num
 
@@ -340,6 +341,7 @@ def calculadora():
     return render_template(
         "impressao/calculadora.html", peca=peca, filamentos=_filamentos(db), cfg=ler_config(db),
         guardadas=guardadas, usar=request.args.getlist("usar", type=int),
+        pedido=obter_pedido(db, request.args.get("pedido", type=int)),
     )
 
 
@@ -432,13 +434,15 @@ def registar_orcamento():
                  for p in pedidos]
     except (KeyError, TypeError, ValueError, OverflowError):
         abort(400)
-    db.execute(
+    venda_id = db.execute(
         """INSERT INTO vendas (data, descricao, quantidade, preco_unit, custo_unit, mao_obra_unit, itens, cliente, estado)
            VALUES (:data, :descricao, :quantidade, :preco_unit, :custo_unit, :mao_obra_unit, :itens, :cliente,
                    'por_imprimir')""",
         dict(_colunas_venda(itens), data=date.today().isoformat(),
              cliente=str(pedidos[0].get("cliente") or "").strip()[:200]),
-    )
+    ).lastrowid
+    # Venda feita a partir de um pedido (calculadora aberta em "Fazer orçamento"): o pedido fica aceite
+    ligar_pedido(db, request.args.get("pedido", type=int), "aceite", venda_id=venda_id)
     db.commit()
     flash("Orçamento registado como venda." if len(itens) == 1
           else f"Orçamento registado como uma venda com {len(itens)} peças.", "ok")

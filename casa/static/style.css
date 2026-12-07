@@ -605,3 +605,11 @@ details.guardadas[open] > summary { margin-bottom: .5rem; }
 .estado-confirmado::before { color: var(--serie-4); }
 .estado-feito::before { color: var(--serie-1); }
 .estado-pago::before { color: var(--accent); }
+/* Número de pedidos em aberto no menu */
+.contador { display: inline-block; min-width: 1.2rem; padding: 0 .35rem; border-radius: 999px; background: var(--accent);
+            color: var(--accent-text); font-size: .72rem; font-weight: 700; line-height: 1.2rem; text-align: center; }
+/* Estado dos pedidos */
+.estado-pedido-novo::before { color: var(--serie-4); }
+.estado-pedido-orcamentado::before { color: var(--serie-1); }
+.estado-pedido-aceite::before { color: var(--accent); }
+.estado-pedido-recusado::before { color: var(--serie-0); }

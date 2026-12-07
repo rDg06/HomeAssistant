@@ -2,6 +2,10 @@
 {% block conteudo %}
 <h1>Olá! 👋</h1>
 <p class="muted">Resumo da casa · <a href="{{ url_for('resumo.pagina') }}">ver todos os meses →</a></p>
+{% if n_pedidos %}
+  <a class="aviso ok" href="{{ url_for('pedidos.lista') }}" style="display: block; text-decoration: none">
+    📝 Tens {{ n_pedidos }} pedido{{ 's' if n_pedidos != 1 }} em aberto · ver pedidos →</a>
+{% endif %}
 <div class="grelha">
   <a class="cartao modulo" href="{{ url_for('gastos.lista') }}">
     <h2>💶 Gastos mensais</h2>

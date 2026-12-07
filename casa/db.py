@@ -172,6 +172,23 @@ MIGRACOES = {
         -- Licença do Claude (usado para modificar peças): custo por mês, dividido pelas horas de impressão do mês.
         INSERT OR IGNORE INTO config (chave, valor) VALUES ('licenca_mes', 0), ('horas_impressao_mes', 100);
     """,
+    21: """
+        -- Pedidos dos clientes (Impressão 3D ou DeliciArt), antes do orçamento. Ficam ligados ao orçamento de
+        -- bolo ou à venda 3D que saiu deles.
+        CREATE TABLE IF NOT EXISTS pedidos (
+            id INTEGER PRIMARY KEY,
+            criado_em TEXT NOT NULL DEFAULT (date('now', 'localtime')),
+            cliente TEXT NOT NULL DEFAULT '',
+            contacto TEXT NOT NULL DEFAULT '',
+            area TEXT NOT NULL DEFAULT '3d',
+            descricao TEXT NOT NULL,
+            data_pretendida TEXT,
+            notas TEXT NOT NULL DEFAULT '',
+            estado TEXT NOT NULL DEFAULT 'novo',
+            orcamento_id INTEGER REFERENCES orcamentos_bolo(id) ON DELETE SET NULL,
+            venda_id INTEGER REFERENCES vendas(id) ON DELETE SET NULL
+        );
+    """,
 }
 
 
