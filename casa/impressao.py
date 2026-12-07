@@ -29,6 +29,12 @@ CONFIG_CAMPOS = [
      "Reserva para impressões falhadas e desperdício. Normalmente 5 a 15%. "
      "Com o AMS lite, a purga nas trocas de cor pode pesar bastante."),
     ("margem_pct", "Margem de lucro", "%", "Lucro somado ao custo de produção. Normalmente 20 a 100%."),
+    ("licenca_mes", "Licença do Claude", "€/mês",
+     "O que pagas por mês pela subscrição do Claude, que usas para modificar peças. "
+     "Divide-se pelas horas de impressão do mês. Deixa 0 se não quiseres contar."),
+    ("horas_impressao_mes", "Horas de impressão por mês", "h",
+     "Estimativa de quantas horas a A1 imprime por mês. A licença divide-se por elas: "
+     "ex.: 20 €/mês em 100 h dá 0,20 € por hora de impressão."),
 ]
 
 
@@ -66,8 +72,10 @@ def calcular(cfg, preco_kg, gramas, horas, horas_trabalho, extra, pecas_por_impr
     energia = cfg["potencia_w"] / 1000 * horas * cfg["preco_kwh"]
     vida = max(1, cfg["vida_util_horas"])
     desgaste = (cfg["custo_impressora"] / vida + cfg["manutencao_hora"]) * horas
+    # Licença do Claude: o custo do mês dividido pelas horas de impressão do mês
+    licenca = cfg.get("licenca_mes", 0) / max(1, cfg.get("horas_impressao_mes", 100)) * horas
     mao_obra = (cfg["prep_min"] / por_impressao(pecas_por_impressao) / 60 + horas_trabalho) * cfg["valor_hora_trabalho"]
-    base = material + energia + desgaste + mao_obra
+    base = material + energia + desgaste + licenca + mao_obra
     falhas = base * cfg["taxa_falha_pct"] / 100
     producao = base + falhas
     margem = producao * cfg["margem_pct"] / 100
@@ -75,6 +83,7 @@ def calcular(cfg, preco_kg, gramas, horas, horas_trabalho, extra, pecas_por_impr
         "material": material,
         "energia": energia,
         "desgaste": desgaste,
+        "licenca": licenca,
         "mao_obra": mao_obra,
         "falhas": falhas,
         "producao": producao,
@@ -566,7 +575,7 @@ def configuracao():
     if request.method == "POST":
         for chave, *_ in CONFIG_CAMPOS:
             valor = parse_num(request.form.get(chave), None)
-            minimo = 1 if chave == "vida_util_horas" else 0
+            minimo = 1 if chave in ("vida_util_horas", "horas_impressao_mes") else 0
             if valor is not None and valor >= minimo:
                 db.execute("UPDATE config SET valor = ? WHERE chave = ?", (valor, chave))
         db.commit()

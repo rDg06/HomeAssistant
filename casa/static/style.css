@@ -462,6 +462,10 @@ label { position: relative; }
   padding: 1.1rem 1.2rem;
 }
 .destaque .muted-claro { opacity: .8; font-size: .9rem; }
+/* Ajudas "?" do quadro do preço: a explicação aparece por baixo do quadro, com a largura dele */
+.destaque { position: relative; }
+.destaque .ajuda { border-color: rgba(241, 247, 244, .55); color: #f1f7f4; }
+.destaque .ajuda::after { top: calc(100% + .4rem); left: 0; right: 0; min-width: 0; font-weight: 400; }
 .destaque .enorme { font-size: 2.4rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .linha-destaque { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-top: .4rem; font-size: .9rem; opacity: .9; }
 .destaque button.claro { background: #3fc1b0; border-color: #3fc1b0; color: #0b1512; }

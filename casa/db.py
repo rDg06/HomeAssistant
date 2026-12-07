@@ -164,6 +164,14 @@ MIGRACOES = {
             notas TEXT NOT NULL DEFAULT ''
         );
     """,
+    # 18 e 19 ficam reservados: foram usados por um teste (tempo de design e custo do software) que se desfez.
+    # As bases de dados que os aplicaram ficam com uma coluna e duas definições a mais, sem efeito na app.
+    18: "SELECT 1;",
+    19: "SELECT 1;",
+    20: """
+        -- Licença do Claude (usado para modificar peças): custo por mês, dividido pelas horas de impressão do mês.
+        INSERT OR IGNORE INTO config (chave, valor) VALUES ('licenca_mes', 0), ('horas_impressao_mes', 100);
+    """,
 }
 
 

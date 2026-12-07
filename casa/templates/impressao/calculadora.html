@@ -95,12 +95,12 @@
       </section>
 
       <div class="destaque" id="resultado" aria-live="polite">
-        <div class="muted-claro">Preço final</div>
+        <div class="muted-claro">Preço final {{ ajuda('Preço por unidade × quantidade. O preço por unidade é o custo de produção mais a margem de lucro, mais os extras (envio, embalagem), ou o preço que escreveste à mão.') }}</div>
         <div class="enorme" data-r="final">0,00 €</div>
         <div class="linha-destaque">
-          <span>Por unidade: <b data-r="unit"></b></span>
-          <span>Lucro: <b data-r="lucro_total"></b></span>
-          <span title="O lucro mais o valor da tua mão de obra (preparação e acabamento)">Com mão de obra: <b data-r="lucro_mo"></b></span>
+          <span>Por unidade: <b data-r="unit"></b> {{ ajuda('Custo de produção (material, luz, desgaste, mão de obra e falhas) + margem de lucro + extras. Se escreveres um preço por unidade, usa esse.') }}</span>
+          <span>Lucro: <b data-r="lucro_total"></b> {{ ajuda('O que sobra depois de pagar tudo, incluindo o teu trabalho: preço − custo de produção − extras. Sem preço à mão, é igual à margem de lucro.') }}</span>
+          <span>Com mão de obra: <b data-r="lucro_mo"></b> {{ ajuda('O lucro mais o valor da tua mão de obra (preparação e acabamento). Como o trabalho é teu, é o que fica de facto contigo.') }}</span>
         </div>
         <div class="acoes" style="justify-content: flex-start; margin-top: .9rem">
           <button type="button" class="claro" id="adicionar">Adicionar ao orçamento</button>
@@ -116,6 +116,7 @@
             <tr><td>Material <span class="muted" data-t="gramas"></span></td><td class="num" data-r="material"></td></tr>
             <tr><td>Eletricidade <span class="muted" data-t="horas"></span></td><td class="num" data-r="energia"></td></tr>
             <tr><td>Desgaste e manutenção</td><td class="num" data-r="desgaste"></td></tr>
+            {% if cfg.licenca_mes %}<tr><td>Licença do Claude</td><td class="num" data-r="licenca"></td></tr>{% endif %}
             <tr><td>Mão de obra <span class="muted" data-t="minutos"></span></td><td class="num" data-r="mao_obra"></td></tr>
             <tr><td>Falhas e desperdício ({{ cfg.taxa_falha_pct|num }}%)</td><td class="num" data-r="falhas"></td></tr>
             <tr class="forte"><td>Custo de produção</td><td class="num" data-r="producao"></td></tr>

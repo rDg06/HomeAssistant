@@ -9,7 +9,9 @@
     r.desgaste = (CFG.custo_impressora / Math.max(1, CFG.vida_util_horas) + CFG.manutencao_hora) * horas;
     r.prep_min = prep;
     r.mao_obra = (prep + trabalhoMin) / 60 * CFG.valor_hora_trabalho;
-    const base = r.material + r.energia + r.desgaste + r.mao_obra;
+    // Licença do Claude: o custo do mês dividido pelas horas de impressão do mês
+    r.licenca = (CFG.licenca_mes || 0) / Math.max(1, CFG.horas_impressao_mes || 100) * horas;
+    const base = r.material + r.energia + r.desgaste + r.licenca + r.mao_obra;
     r.falhas = base * CFG.taxa_falha_pct / 100;
     r.producao = base + r.falhas;
     r.margem = r.producao * CFG.margem_pct / 100;
