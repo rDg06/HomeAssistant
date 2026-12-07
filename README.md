@@ -19,8 +19,9 @@ App para as coisas cá de casa, feita para usar no computador e no telemóvel:
   - **Receitas** com o custo total e por porção.
   - **Ingredientes e preços**: com o link do produto no Continente, o preço é atualizado sozinho uma vez
     por mês. Os extras (caixa, velas...) também têm aqui o seu preço.
-- **Pedidos**: o que os clientes pedem (3D ou DeliciArt), antes do orçamento. "Fazer orçamento" abre o
-  orçamento ou a calculadora já preenchidos, e o pedido acompanha o estado do orçamento ou da venda.
+- **Pedidos**: o que os clientes pedem (3D ou DeliciArt), antes do orçamento, com fotos (referências,
+  esboços...). "Fazer orçamento" abre o orçamento ou a calculadora já preenchidos, e o pedido acompanha o
+  estado do orçamento ou da venda.
 - **Resumo**: totais do ano e tabela mês a mês com a casa, a Impressão 3D e o DeliciArt.
 
 Feita em Python + Flask. Os dados ficam em `instance/casa.db` (SQLite), que não vai para o GitHub.
@@ -95,4 +96,8 @@ Também dá para fazer uma cópia pela linha de comandos:
 .venv\Scripts\python run.py --backup
 ```
 
-Para recuperar uma cópia: fecha a app, substitui `instance/casa.db` pelo ficheiro da cópia e volta a arrancar.
+As fotos dos pedidos ficam em `instance/fotos_pedidos`; em cada cópia, as fotos novas são copiadas para a
+subpasta `fotos_pedidos` da pasta das cópias.
+
+Para recuperar uma cópia: fecha a app, substitui `instance/casa.db` pelo ficheiro da cópia (e, se faltarem
+fotos, copia a pasta `fotos_pedidos` da cópia para `instance`) e volta a arrancar.

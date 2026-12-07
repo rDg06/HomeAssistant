@@ -17,7 +17,8 @@ de uso (arrancar, palavra-passe, cópias de segurança).
   browser, também em largura de telemóvel (375 px) e nos temas claro e escuro.
 - Nunca escrever a palavra-passe da app em lado nenhum. Nunca mexer diretamente na firewall ou nas definições
   de segurança do Windows: os comandos vão num ficheiro para o Rodrigo correr.
-- `instance/` (base de dados, `chave_secreta`, cópias, `pastas_backup.txt`) nunca vai para o GitHub.
+- `instance/` (base de dados, `chave_secreta`, cópias, `pastas_backup.txt`, fotos dos pedidos) nunca vai para
+  o GitHub.
 
 ## Onde corre a app
 
@@ -69,12 +70,13 @@ Numeradas em `MIGRACOES` (`casa/db.py`); cada base de dados guarda a última que
 - **18 e 19 estão reservadas** (`SELECT 1;`): foram usadas por um teste desfeito (campo de design e custo do
   software). A base de dados deste PC ficou com a coluna `pecas.design_min` e as definições `software_mes` e
   `design_horas_mes`, que não têm efeito.
-- Última migração: **21** (pedidos). A próxima é a **22**.
+- Última migração: **22** (fotos dos pedidos). A próxima é a **23**.
 
 Resumo: 2 valores da A1 · 3 rendimentos · 4 definições · 5 despesas fixas · 6 link do Continente ·
 7 orçamentos de bolos · 8 extras dos bolos · 9 vendas com várias peças · 10 ordem das listas ·
 11 mão de obra por venda · 12 quem pagou · 13 peças por impressão · 14 estado das vendas 3D ·
-15 estado dos orçamentos · 16/17 packs · 18/19 reservadas · 20 licença do Claude · 21 pedidos.
+15 estado dos orçamentos · 16/17 packs · 18/19 reservadas · 20 licença do Claude · 21 pedidos ·
+22 fotos dos pedidos.
 
 ## Regras e decisões por área
 
@@ -127,7 +129,12 @@ Resumo: 2 valores da A1 · 3 rendimentos · 4 definições · 5 despesas fixas �
   para quando, o que foi pedido, notas.
 - **Fazer orçamento** abre o orçamento do DeliciArt já preenchido ou a calculadora 3D com o pedido.
 - Estados: Novo → Orçamentado → Aceite, ou Recusado. O pedido acompanha o orçamento (confirmado = aceite)
-  ou a venda 3D (registada = aceite).
+  ou a venda 3D (registada = aceite). Se o orçamento ou a venda forem apagados, o pedido volta a Novo.
+- **Fotos:** várias por pedido, ao criar e ao editar (campo de ficheiros, também com a câmara do telemóvel).
+  Guardam-se as **originais** (o Rodrigo não quis reduzir) em `instance/fotos_pedidos` (config `PASTA_FOTOS`),
+  com nome ao acaso; só se aceitam JPG, PNG, WebP, GIF e HEIC (confirmado pelos primeiros bytes), até 200 MB
+  por envio. Miniaturas na lista; tocar abre a foto; apagar faz-se em Editar. As cópias de segurança copiam
+  as fotos novas para `<pasta>/fotos_pedidos` (as apagadas na app ficam na cópia).
 
 ### Resumo e geral
 - **Resumo:** totais do ano e tabela mês a mês com Casa, Impressão 3D e DeliciArt.
@@ -149,5 +156,3 @@ Resumo: 2 valores da A1 · 3 rendimentos · 4 definições · 5 despesas fixas �
 - Há uma pasta vazia **`C:\RODRIG~1`** criada por engano; pode ser apagada no Explorador de Ficheiros.
 - Os testes automáticos e a app de demonstração (porta 5001, sem palavra-passe) ficaram em pastas temporárias
   do Claude e podem perder-se. Se fizer falta, recriá-los numa pasta `testes/` do projeto.
-- O `README.md` está desatualizado em algumas partes (ainda fala em "Orçamentos de bolos" e não descreve
-  Pedidos, Packs, Resumo nem o estado das encomendas).

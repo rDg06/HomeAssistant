@@ -189,6 +189,17 @@ MIGRACOES = {
             venda_id INTEGER REFERENCES vendas(id) ON DELETE SET NULL
         );
     """,
+    22: """
+        -- Fotos dos pedidos (referências do cliente, esboços...). O ficheiro fica em instance/fotos_pedidos.
+        CREATE TABLE IF NOT EXISTS pedido_fotos (
+            id INTEGER PRIMARY KEY,
+            pedido_id INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+            ficheiro TEXT NOT NULL UNIQUE,
+            nome TEXT NOT NULL DEFAULT '',
+            criado_em TEXT NOT NULL DEFAULT (date('now', 'localtime'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_pedido_fotos ON pedido_fotos(pedido_id);
+    """,
 }
 
 

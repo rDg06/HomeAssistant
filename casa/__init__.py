@@ -24,6 +24,8 @@ def create_app(config=None):
     app.config["SECRET_KEY"] = _chave_secreta(app)
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["PASTA_FOTOS"] = os.path.join(app.instance_path, "fotos_pedidos")  # fotos dos pedidos
+    app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024  # fotos dos pedidos (originais do telemóvel) de uma vez
     app.config.update(config or {})
 
     db.init_app(app)
@@ -46,6 +48,7 @@ def create_app(config=None):
         400: ("Pedido inválido", "Alguma coisa no pedido não estava certa. Volta atrás e tenta outra vez."),
         404: ("Página não encontrada", "Esta página não existe ou o registo já foi apagado."),
         405: ("Pedido inválido", "Esta página não pode ser aberta assim. Volta atrás e tenta outra vez."),
+        413: ("Ficheiros grandes demais", "As fotos juntas passam de 200 MB. Volta atrás e envia menos de cada vez."),
         500: ("Ocorreu um erro", "Algo correu mal na app. Tenta outra vez daqui a pouco."),
     }
 

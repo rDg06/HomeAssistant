@@ -13,7 +13,8 @@
 
 <section class="cartao">
   {% if not atual %}<h2>Novo pedido</h2>{% endif %}
-  <form method="post" action="{{ url_for('.editar', id=atual.id) if atual else url_for('.lista') }}" class="campos">
+  <form method="post" action="{{ url_for('.editar', id=atual.id) if atual else url_for('.lista') }}" class="campos"
+        enctype="multipart/form-data">
     <label>Cliente<input name="cliente" value="{{ atual.cliente if atual }}" placeholder="ex.: Ana Silva" autocomplete="off"></label>
     <label><span>Contacto {{ ajuda('Telefone, Instagram ou e-mail, para responderes com o orçamento. Opcional.') }}</span>
       <input name="contacto" value="{{ atual.contacto if atual }}" placeholder="opcional" autocomplete="off"></label>
@@ -33,12 +34,35 @@
     <label class="largo">O que foi pedido
       <textarea name="descricao" rows="3" required placeholder="ex.: Bolo de anos para 20 pessoas · Caixa de 24 brigadeiros · 10 porta-chaves com nome">{{ atual.descricao if atual }}</textarea></label>
     <label class="largo">Notas<input name="notas" value="{{ atual.notas if atual }}" placeholder="opcional: cores, alergias, orçamento do cliente…"></label>
+    <label class="largo"><span>{{ 'Juntar mais fotos' if atual else 'Fotos' }} {{ ajuda('Fotos de referência que o cliente mandou, esboços ou o que for preciso. Podes escolher várias de uma vez ou tirar com a câmara do telemóvel. Opcional.') }}</span>
+      <input type="file" name="fotos" accept="image/*" multiple></label>
     <div class="acoes" style="justify-content: flex-start">
       <button type="submit">{{ 'Guardar pedido' if atual else 'Registar pedido' }}</button>
       {% if atual %}<a class="botao secundario" href="{{ url_for('.lista') }}">Cancelar</a>{% endif %}
     </div>
   </form>
 </section>
+
+{% if atual %}
+<section class="cartao" id="fotos">
+  <h2>Fotos <span class="muted pequeno">· {{ (fotos[atual.id] or [])|length }}</span></h2>
+  {% if fotos[atual.id] %}
+    <div class="fotos-pedido grandes">
+      {% for f in fotos[atual.id] %}
+        <figure>
+          <a href="{{ url_for('.foto', id=f.id) }}" target="_blank" title="Abrir {{ f.nome }}">
+            <img src="{{ url_for('.foto', id=f.id) }}" alt="{{ f.nome }}" loading="lazy"></a>
+          <form method="post" action="{{ url_for('.apagar_foto', id=f.id) }}" data-confirmar="Apagar esta foto?">
+            <button class="perigo pequeno">Apagar</button>
+          </form>
+        </figure>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="vazio">Este pedido ainda não tem fotos. Junta-as no campo "Juntar mais fotos" e guarda.</p>
+  {% endif %}
+</section>
+{% endif %}
 
 {% if not atual %}
 <section class="cartao">
@@ -62,6 +86,14 @@
                 {% if p.cliente %}{{ p.cliente }}{% if p.contacto %} <span class="muted pequeno">· {{ p.contacto }}</span>{% endif %}{% endif %}
                 <div class="{{ 'muted pequeno' if p.cliente }}" style="font-weight: 400; white-space: pre-line">{{ p.descricao }}</div>
                 {% if p.notas %}<div class="muted pequeno" style="font-weight: 400">{{ p.notas }}</div>{% endif %}
+                {% if fotos[p.id] %}
+                  <div class="fotos-pedido">
+                    {% for f in fotos[p.id] %}
+                      <a href="{{ url_for('.foto', id=f.id) }}" target="_blank" title="Abrir {{ f.nome }}">
+                        <img src="{{ url_for('.foto', id=f.id) }}" alt="{{ f.nome }}" loading="lazy"></a>
+                    {% endfor %}
+                  </div>
+                {% endif %}
                 {% if p.orcamento_id %}
                   <div class="pequeno" style="font-weight: 400">→ <a href="{{ url_for('receitas.orcamento', id=p.orcamento_id) }}">{{ p.orcamento_nome }}</a>
                     · {{ p.orcamento_preco|eur }} · {{ p.orcamento_estado|estado_bolo }}</div>

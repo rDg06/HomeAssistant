@@ -3,6 +3,7 @@
 Enquanto a app está a correr, vê de hora a hora se a última cópia de cada pasta tem mais de 7 dias e, se
 tiver, faz uma nova em segundo plano. Em cada pasta ficam as 8 cópias mais recentes (cerca de dois meses).
 Cada pasta é tratada à parte: se um disco não estiver disponível, as outras cópias são feitas na mesma.
+As fotos dos pedidos vão para a subpasta fotos_pedidos de cada pasta (só as que ainda lá não estão).
 
 As pastas são, por esta ordem de preferência:
   1. a variável de ambiente CASA_BACKUPS (várias pastas separadas por ";");
@@ -10,6 +11,7 @@ As pastas são, por esta ordem de preferência:
   3. instance/backups.
 """
 import os
+import shutil
 import sqlite3
 import threading
 import time
@@ -20,7 +22,6 @@ COPIAS_A_MANTER = 8
 SEGUNDOS_ENTRE_VERIFICACOES = 3600
 PREFIXO = "casa-"
 FICHEIRO_PASTAS = "pastas_backup.txt"
-
 _trinco = threading.Lock()
 _ultima_verificacao = 0.0
 
@@ -110,7 +111,23 @@ def copiar_para(app, pasta):
     os.replace(temporario, caminho)  # só aparece com o nome final quando está completa
     for antiga in copias(pasta)[COPIAS_A_MANTER:]:
         os.remove(antiga)
+    copiar_fotos(app, pasta)
     return caminho
+
+
+def copiar_fotos(app, pasta):
+    """Copia para a pasta das cópias as fotos dos pedidos que ainda lá não estão. As fotos nunca mudam,
+    por isso basta uma cópia de cada (e as que forem apagadas na app ficam guardadas na cópia)."""
+    origem = app.config["PASTA_FOTOS"]
+    if not os.path.isdir(origem):
+        return
+    destino = os.path.join(pasta, "fotos_pedidos")
+    os.makedirs(destino, exist_ok=True)
+    existentes = set(os.listdir(destino))
+    for nome in os.listdir(origem):
+        if nome not in existentes:
+            shutil.copy2(os.path.join(origem, nome), os.path.join(destino, nome + ".parcial"))
+            os.replace(os.path.join(destino, nome + ".parcial"), os.path.join(destino, nome))
 
 
 def fazer_copia(app, so_desatualizadas=False):

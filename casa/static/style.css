@@ -613,3 +613,16 @@ details.guardadas[open] > summary { margin-bottom: .5rem; }
 .estado-pedido-orcamentado::before { color: var(--serie-1); }
 .estado-pedido-aceite::before { color: var(--accent); }
 .estado-pedido-recusado::before { color: var(--serie-0); }
+
+/* Fotos dos pedidos: miniaturas na lista e maiores ao editar (tocar abre a foto inteira) */
+.fotos-pedido { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.fotos-pedido img {
+  display: block; width: 3.5rem; height: 3.5rem; object-fit: cover;
+  border-radius: 6px; border: 1px solid var(--border); background: var(--bg);
+}
+.fotos-pedido.grandes { gap: .75rem; }
+.fotos-pedido.grandes figure { margin: 0; display: flex; flex-direction: column; gap: .35rem; align-items: flex-start; }
+.fotos-pedido.grandes img { width: 8rem; height: 8rem; border-radius: var(--radius); }
+@media (max-width: 640px) {
+  .fotos-pedido.grandes img { width: 6.5rem; height: 6.5rem; }
+}

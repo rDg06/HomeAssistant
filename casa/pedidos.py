@@ -3,14 +3,21 @@
 Do pedido passa-se ao orçamento: um orçamento de bolo (DeliciArt) ou a calculadora (Impressão 3D), já com o
 cliente e o que foi pedido. O pedido fica ligado ao orçamento ou à venda que dele saiu.
 """
+import os
 import sqlite3
+import uuid
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory,
+                   url_for)
 
 from .db import get_db
 from .util import data_valida
 
 bp = Blueprint("pedidos", __name__, url_prefix="/pedidos")
+
+# Fotos dos pedidos: guardadas tal como vêm (originais) em instance/fotos_pedidos (config PASTA_FOTOS),
+# com um nome novo ao acaso.
+EXTENSOES_FOTOS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"}
 
 AREAS = {"3d": "Impressão 3D", "deliciart": "DeliciArt"}
 # (chave, nome). Os em aberto são os novos e os orçamentados.
@@ -52,6 +59,55 @@ def desligar(db, orcamento_id=None, venda_id=None):
     )
 
 
+def pasta_fotos():
+    return current_app.config["PASTA_FOTOS"]
+
+
+def _e_imagem(inicio):
+    """Confirma pelos primeiros bytes que o ficheiro é mesmo uma imagem (JPEG, PNG, GIF, WebP ou HEIC)."""
+    return (inicio.startswith((b"\xff\xd8\xff", b"\x89PNG", b"GIF8"))
+            or (inicio[:4] == b"RIFF" and inicio[8:12] == b"WEBP")
+            or inicio[4:8] == b"ftyp")
+
+
+def _guardar_fotos(db, pedido_id):
+    """Guarda as fotos enviadas no formulário (campo "fotos"). Devolve os nomes das que não eram imagens."""
+    recusadas = []
+    for ficheiro in request.files.getlist("fotos"):
+        if not ficheiro or not ficheiro.filename:
+            continue
+        nome = os.path.basename(ficheiro.filename)[:200]
+        extensao = os.path.splitext(nome)[1].lower()
+        if extensao not in EXTENSOES_FOTOS or not _e_imagem(ficheiro.stream.read(16)):
+            recusadas.append(nome)
+            continue
+        ficheiro.stream.seek(0)
+        os.makedirs(pasta_fotos(), exist_ok=True)
+        guardado = uuid.uuid4().hex + (".jpg" if extensao == ".jpeg" else extensao)
+        ficheiro.save(os.path.join(pasta_fotos(), guardado))
+        db.execute("INSERT INTO pedido_fotos (pedido_id, ficheiro, nome) VALUES (?, ?, ?)", (pedido_id, guardado, nome))
+    if recusadas:
+        flash("Não são fotos (JPG, PNG, WebP, GIF ou HEIC), não foram guardadas: " + ", ".join(recusadas[:5]), "erro")
+
+
+def _apagar_ficheiros(fotos):
+    for foto in fotos:
+        try:
+            os.remove(os.path.join(pasta_fotos(), foto["ficheiro"]))
+        except OSError:
+            pass  # já não existia
+
+
+def _fotos_por_pedido(db, ids):
+    """{id do pedido: [fotos]} para os pedidos indicados."""
+    fotos = {}
+    if ids:
+        marcas = ",".join("?" * len(ids))
+        for f in db.execute(f"SELECT * FROM pedido_fotos WHERE pedido_id IN ({marcas}) ORDER BY id", list(ids)):
+            fotos.setdefault(f["pedido_id"], []).append(f)
+    return fotos
+
+
 def _ler():
     f = request.form
     return {
@@ -86,11 +142,12 @@ def lista():
         if not dados["descricao"]:
             flash("Escreve o que foi pedido.", "erro")
         else:
-            db.execute(
+            pedido_id = db.execute(
                 """INSERT INTO pedidos (cliente, contacto, area, descricao, data_pretendida, notas)
                    VALUES (:cliente, :contacto, :area, :descricao, :data_pretendida, :notas)""",
                 dados,
-            )
+            ).lastrowid
+            _guardar_fotos(db, pedido_id)
             db.commit()
             flash(f"Pedido registado{' de ' + dados['cliente'] if dados['cliente'] else ''}.", "ok")
         return redirect(url_for(".lista"))
@@ -105,8 +162,10 @@ def lista():
         sql += " WHERE p.estado IN ('novo', 'orcamentado')"
     # Primeiro os que têm data pretendida mais próxima, depois os sem data; os mais recentes primeiro
     sql += " ORDER BY p.data_pretendida IS NULL, p.data_pretendida, p.id DESC"
-    return render_template("pedidos.html", pedidos=db.execute(sql).fetchall(), ver=ver, areas=AREAS,
-                           estados=ESTADOS, atual=None, n_todos=db.execute("SELECT COUNT(*) FROM pedidos").fetchone()[0])
+    pedidos = db.execute(sql).fetchall()
+    return render_template("pedidos.html", pedidos=pedidos, ver=ver, areas=AREAS, estados=ESTADOS, atual=None,
+                           fotos=_fotos_por_pedido(db, [p["id"] for p in pedidos]),
+                           n_todos=db.execute("SELECT COUNT(*) FROM pedidos").fetchone()[0])
 
 
 @bp.route("/<int:id>/editar", methods=["GET", "POST"])
@@ -127,10 +186,35 @@ def editar(id):
                    data_pretendida = :data_pretendida, notas = :notas, estado = :estado WHERE id = :id""",
             dados,
         )
+        _guardar_fotos(db, id)
         db.commit()
         flash("Pedido atualizado.", "ok")
         return redirect(url_for(".lista"))
-    return render_template("pedidos.html", pedidos=[], ver="", areas=AREAS, estados=ESTADOS, atual=atual, n_todos=0)
+    return render_template("pedidos.html", pedidos=[], ver="", areas=AREAS, estados=ESTADOS, atual=atual, n_todos=0,
+                           fotos=_fotos_por_pedido(db, [id]))
+
+
+@bp.route("/fotos/<int:id>")
+def foto(id):
+    linha = get_db().execute("SELECT ficheiro FROM pedido_fotos WHERE id = ?", (id,)).fetchone()
+    if linha is None:
+        abort(404)
+    resposta = send_from_directory(pasta_fotos(), linha["ficheiro"], max_age=30 * 24 * 3600)
+    resposta.headers["X-Content-Type-Options"] = "nosniff"
+    return resposta
+
+
+@bp.post("/fotos/<int:id>/apagar")
+def apagar_foto(id):
+    db = get_db()
+    linha = db.execute("SELECT * FROM pedido_fotos WHERE id = ?", (id,)).fetchone()
+    if linha is None:
+        return redirect(url_for(".lista"))
+    db.execute("DELETE FROM pedido_fotos WHERE id = ?", (id,))
+    db.commit()
+    _apagar_ficheiros([linha])
+    flash("Foto apagada.", "ok")
+    return redirect(url_for(".editar", id=linha["pedido_id"], _anchor="fotos"))
 
 
 @bp.post("/<int:id>/estado")
@@ -150,8 +234,10 @@ def mudar_estado(id):
 @bp.post("/<int:id>/apagar")
 def apagar(id):
     db = get_db()
-    db.execute("DELETE FROM pedidos WHERE id = ?", (id,))
+    fotos = db.execute("SELECT ficheiro FROM pedido_fotos WHERE pedido_id = ?", (id,)).fetchall()
+    db.execute("DELETE FROM pedidos WHERE id = ?", (id,))  # as linhas das fotos saem com ele (ON DELETE CASCADE)
     db.commit()
+    _apagar_ficheiros(fotos)
     flash("Pedido apagado. Os orçamentos e vendas que saíram dele mantêm-se.", "ok")
     return redirect(url_for(".lista"))
 
