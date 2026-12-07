@@ -60,7 +60,7 @@
     <h1>{{ 'Pack: ' ~ pack.nome if pack.nome else 'Novo pack' }}</h1>
     <a class="botao secundario" href="{{ url_for('.packs') }}">Todos os packs</a>
   {% else %}
-    <h1>{{ 'Orçamento: ' ~ orc.nome if orc else 'Novo orçamento de bolo' }}</h1>
+    <h1>{{ 'Orçamento: ' ~ orc.nome if orc else 'Novo orçamento' }}</h1>
     <a class="botao secundario" href="{{ url_for('.orcamentos') }}">Todos os orçamentos</a>
   {% endif %}
 </div>
@@ -86,9 +86,9 @@
           <label class="largo">Nome<input name="nome" value="{{ pack.nome or '' }}" required placeholder="ex.: Pack 12 brigadeiros"></label>
         </div>
         {% else %}
-        <h2>O bolo</h2>
+        <h2>A encomenda</h2>
         <div class="campos">
-          <label class="largo">Nome<input name="nome" value="{{ orc.nome if orc else pre.nome }}" required placeholder="ex.: Bolo de anos da Maria"></label>
+          <label class="largo">Nome<input name="nome" value="{{ orc.nome if orc else pre.nome }}" required placeholder="ex.: Bolo de anos da Maria, Caixa de 24 brigadeiros"></label>
           <label>Cliente<input name="cliente" value="{{ orc.cliente if orc else pre.cliente }}" placeholder="opcional" autocomplete="off"></label>
           <label>Data de entrega<input type="date" name="data_entrega" value="{{ (orc.data_entrega or '') if orc else pre.data_entrega }}"></label>
           <label><span>Estado {{ ajuda('Por confirmar: ainda é só um orçamento e não conta nos totais. Depois: confirmado, feito, entregue e pago.') }}</span>
@@ -96,15 +96,15 @@
               {% for chave, nome, _ in estados %}<option value="{{ chave }}" {{ 'selected' if (orc.estado if orc else 'por_confirmar') == chave }}>{{ nome }}</option>{% endfor %}
             </select>
           </label>
-          <label><span>Fatias {{ ajuda('Para mostrar o preço por fatia. Opcional.') }}</span>
+          <label><span>Unidades {{ ajuda('Fatias do bolo ou peças da encomenda (ex.: 24 brigadeiros, 30 bolachas), para mostrar o preço por unidade. Opcional.') }}</span>
             <input type="number" name="fatias" min="0" step="1" value="{{ orc.fatias or '' if orc }}" placeholder="ex.: 20"></label>
         </div>
         {% endif %}
       </section>
 
       <section class="cartao">
-        <h2>Massa, recheio e cobertura</h2>
-        <p class="muted pequeno" style="margin-top: -.25rem">Escolhe as receitas. Usa 2 ou 1,5 em "vezes" se o bolo levar mais do que uma receita.
+        <h2>Receitas</h2>
+        <p class="muted pequeno" style="margin-top: -.25rem">Escolhe as receitas. Usa 2 ou 1,5 em "vezes" se levar mais do que uma receita (ex.: 2 receitas de brigadeiro).
           O custo vem dos preços atuais dos ingredientes.</p>
         <div class="tabela">
           <table class="linhas-orc">
@@ -166,7 +166,7 @@
             <input type="number" name="forno_w" step="any" min="0" inputmode="decimal" value="{{ n(dados.forno_w) }}"></label>
           <label><span>Preço da luz (€/kWh) {{ ajuda('O mesmo valor da configuração da impressão 3D.') }}</span>
             <input type="number" name="preco_kwh" step="any" min="0" inputmode="decimal" value="{{ n(dados.preco_kwh) }}"></label>
-          <label><span>Horas de trabalho {{ ajuda('Tempo a fazer, montar e decorar o bolo (ex.: 2,5).') }}</span>
+          <label><span>Horas de trabalho {{ ajuda('Tempo a fazer, montar, decorar e embalar (ex.: 2,5).') }}</span>
             <input type="number" name="horas" step="any" min="0" inputmode="decimal" value="{{ n(dados.horas) }}" placeholder="ex.: 3"></label>
           <label>Valor por hora (€)
             <input type="number" name="valor_hora" step="any" min="0" inputmode="decimal" value="{{ n(dados.valor_hora) }}"></label>
@@ -182,10 +182,10 @@
           {% if modo_pack %}
           <label><span>Preço de venda (€) {{ ajuda('O preço fixo do pack. Deixa vazio para usar o preço sugerido (custo + margem).') }}</span>
           {% else %}
-          <label><span>Preço do bolo (€) {{ ajuda('Opcional: o preço da parte feita por medida (receitas, caixa, trabalho). Deixa vazio para usar o sugerido. Os packs somam o preço deles.') }}</span>
+          <label><span>Preço (€) {{ ajuda('Opcional: o preço da parte feita por medida (receitas, caixa, trabalho). Deixa vazio para usar o sugerido. Os packs somam o preço deles.') }}</span>
           {% endif %}
             <input type="number" name="preco_final" step="0.01" min="0" inputmode="decimal" value="{{ n(dados.preco_final) }}"></label>
-          <label class="largo">Notas<textarea name="notas" rows="3" placeholder="{{ 'sabores, quantidade, embalagem…' if modo_pack else 'sabor, tema, mensagem no bolo, alergias…' }}">{{ pack.notas if modo_pack else (orc.notas if orc else pre.notas) }}</textarea></label>
+          <label class="largo">Notas<textarea name="notas" rows="3" placeholder="{{ 'sabores, quantidade, embalagem…' if modo_pack else 'sabores, tema, mensagem, embalagem, alergias…' }}">{{ pack.notas if modo_pack else (orc.notas if orc else pre.notas) }}</textarea></label>
         </div>
       </section>
     </div>
@@ -303,7 +303,7 @@
     document.getElementById('kwh').textContent = `(${kwh.toLocaleString('pt-PT', { maximumFractionDigits: 2 })} kWh)`;
     document.getElementById('margem-pct').textContent = `(${v('margem_pct').toLocaleString('pt-PT')}%)`;
     const fatias = form.elements.fatias ? Math.round(v('fatias')) : 0;
-    document.getElementById('por-fatia').textContent = fatias ? `Por fatia: ${fmtEur(r.preco_medida / fatias)}` : '';
+    document.getElementById('por-fatia').textContent = fatias ? `Por unidade: ${fmtEur(r.preco_medida / fatias)}` : '';
     form.elements.preco_final.placeholder = (custoMedida + r.margem).toFixed(2);
     atual = r;
   }
@@ -344,7 +344,7 @@
     calcular();
   });
 
-  // Texto para enviar ao cliente: o que leva o bolo e o preço (sem custos nem margem).
+  // Texto para enviar ao cliente: o que leva a encomenda e o preço (sem custos nem margem).
   document.getElementById('copiar')?.addEventListener('click', async e => {
     const botao = e.currentTarget;
     const partes = [...document.querySelectorAll('#receitas select')]
@@ -352,14 +352,14 @@
     const extras = [...document.querySelectorAll('#extras tr')]
       .filter(tr => tr.querySelector('[name=extra_nome]').value.trim() && lerNum(tr.querySelector('[name=extra_preco]').value) > 0)
       .map(tr => tr.querySelector('[name=extra_nome]').value.trim());
-    const linhas = [form.elements.nome.value.trim() || 'Bolo'];
+    const linhas = [form.elements.nome.value.trim() || 'Encomenda'];
     if (form.elements.data_entrega.value) linhas.push('Entrega: ' + form.elements.data_entrega.value.split('-').reverse().join('/'));
     if (partes.length) linhas.push('Leva: ' + partes.join(', '));
     if (extras.length) linhas.push('Inclui: ' + extras.join(', '));
     const packs = [...document.querySelectorAll('#packs tr')].filter(tr => tr.querySelector('select').value);
     const fatias = Math.round(v('fatias'));
     if (packs.length) {
-      if (atual.preco_medida) linhas.push(`Bolo: ${fmtEur(atual.preco_medida)}` + (fatias ? ` (${fatias} fatias)` : ''));
+      if (atual.preco_medida) linhas.push(`${form.elements.nome.value.trim() || 'Por medida'}: ${fmtEur(atual.preco_medida)}` + (fatias ? ` (${fatias} unidades)` : ''));
       for (const tr of packs) {
         const qtd = Math.max(1, lerNum(tr.querySelector('[name=pack_qtd]').value || 1));
         const preco = lerNum(tr.querySelector('[name=pack_preco]').value);
@@ -367,7 +367,7 @@
       }
       linhas.push(`Total: ${fmtEur(atual.preco)}`);
     } else {
-      linhas.push(`Preço: ${fmtEur(atual.preco)}` + (fatias ? ` (${fatias} fatias, ${fmtEur(atual.preco / fatias)} por fatia)` : ''));
+      linhas.push(`Preço: ${fmtEur(atual.preco)}` + (fatias ? ` (${fatias} unidades, ${fmtEur(atual.preco / fatias)} por unidade)` : ''));
     }
     const texto = linhas.join('\n');
     try {

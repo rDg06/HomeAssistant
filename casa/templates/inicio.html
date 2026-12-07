@@ -19,9 +19,9 @@
     <p class="muted">lucro em {{ nome_mes(mes) }} · {{ vendas.faturado|eur }} faturado</p>
   </a>
   <a class="cartao modulo" href="{{ url_for('receitas.orcamentos') }}">
-    <h2>🎂 Bolos</h2>
+    <h2>🎂 DeliciArt</h2>
     <div class="valor-grande">{{ bolos.total|eur }}</div>
-    <p class="muted">{{ bolos.n }} {{ 'bolo' if bolos.n == 1 else 'bolos' }} em {{ nome_mes(mes) }} · lucro {{ bolos.lucro|eur }}</p>
+    <p class="muted">{{ bolos.n }} {{ 'encomenda' if bolos.n == 1 else 'encomendas' }} em {{ nome_mes(mes) }} · lucro {{ bolos.lucro|eur }}</p>
     {% if proxima_entrega %}
       <p class="pequeno" style="margin-bottom: 0">Próxima: <b>{{ proxima_entrega.nome }}</b>
         {% if proxima_entrega.quando %}<span class="{{ 'negativo' if proxima_entrega.atrasado else 'muted' }}">· {{ proxima_entrega.quando }}</span>{% endif %}</p>

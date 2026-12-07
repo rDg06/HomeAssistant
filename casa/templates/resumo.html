@@ -23,9 +23,9 @@
     <div class="extra muted">{{ total.vendas_faturado|eur }} faturado · {{ total.vendas_n }} venda(s)</div>
   </div>
   <div class="numero">
-    <div class="rotulo">🎂 Lucro dos bolos</div>
+    <div class="rotulo">🎂 Lucro do DeliciArt</div>
     <div class="valor {{ 'negativo' if total.bolos_lucro < 0 else 'positivo' }}">{{ total.bolos_lucro|eur }}</div>
-    <div class="extra muted">{{ total.bolos_faturado|eur }} faturado · {{ total.bolos_n }} bolo(s)</div>
+    <div class="extra muted">{{ total.bolos_faturado|eur }} faturado · {{ total.bolos_n }} encomenda(s)</div>
   </div>
 </div>
 
@@ -36,7 +36,7 @@
       <table class="responsiva tabela-resumo">
         <thead>
           <tr class="grupos">
-            <th></th><th colspan="3">💶 Casa</th><th colspan="2">🖨️ Impressão 3D</th><th colspan="2">🎂 Bolos</th>
+            <th></th><th colspan="3">💶 Casa</th><th colspan="2">🖨️ Impressão 3D</th><th colspan="2">🎂 DeliciArt</th>
           </tr>
           <tr>
             <th>Mês</th>
@@ -56,10 +56,10 @@
                 {% if m.vendas_n %}<a href="{{ url_for('impressao.painel', mes=m.mes) }}">{{ m.vendas_faturado|eur }}</a>{% else %}—{% endif %}
               </td>
               <td class="num {{ 'negativo' if m.vendas_lucro < 0 else 'positivo' if m.vendas_n }}" data-rotulo="3D lucro">{{ m.vendas_lucro|eur if m.vendas_n else '—' }}</td>
-              <td class="num inicio-grupo" data-rotulo="Bolos faturado">
+              <td class="num inicio-grupo" data-rotulo="DeliciArt faturado">
                 {% if m.bolos_n %}<span>{{ m.bolos_faturado|eur }} <span class="muted pequeno">({{ m.bolos_n }})</span></span>{% else %}—{% endif %}
               </td>
-              <td class="num {{ 'negativo' if m.bolos_lucro < 0 else 'positivo' if m.bolos_n }}" data-rotulo="Bolos lucro">{{ m.bolos_lucro|eur if m.bolos_n else '—' }}</td>
+              <td class="num {{ 'negativo' if m.bolos_lucro < 0 else 'positivo' if m.bolos_n }}" data-rotulo="DeliciArt lucro">{{ m.bolos_lucro|eur if m.bolos_n else '—' }}</td>
             </tr>
           {% endfor %}
           <tr class="total">
@@ -69,14 +69,14 @@
             <td class="num {{ 'negativo' if total.saldo < 0 else 'positivo' }}" data-rotulo="Saldo da casa">{{ total.saldo|eur }}</td>
             <td class="num inicio-grupo" data-rotulo="3D faturado">{{ total.vendas_faturado|eur }}</td>
             <td class="num {{ 'negativo' if total.vendas_lucro < 0 else 'positivo' }}" data-rotulo="3D lucro">{{ total.vendas_lucro|eur }}</td>
-            <td class="num inicio-grupo" data-rotulo="Bolos faturado">{{ total.bolos_faturado|eur }}</td>
-            <td class="num {{ 'negativo' if total.bolos_lucro < 0 else 'positivo' }}" data-rotulo="Bolos lucro">{{ total.bolos_lucro|eur }}</td>
+            <td class="num inicio-grupo" data-rotulo="DeliciArt faturado">{{ total.bolos_faturado|eur }}</td>
+            <td class="num {{ 'negativo' if total.bolos_lucro < 0 else 'positivo' }}" data-rotulo="DeliciArt lucro">{{ total.bolos_lucro|eur }}</td>
           </tr>
         </tbody>
       </table>
     </div>
     <p class="muted pequeno" style="margin: .5rem 0 0">
-      O lucro da Impressão 3D já desconta os custos e os portes. Os bolos contam no mês da entrega
+      O lucro da Impressão 3D já desconta os custos e os portes. As encomendas do DeliciArt contam no mês da entrega
       (ou no mês em que foi feito o orçamento, se não tiver data), e só depois de confirmados.
     </p>
   {% else %}

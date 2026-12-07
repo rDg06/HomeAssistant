@@ -398,7 +398,7 @@ def apagar_ingrediente(id):
     return redirect(url_for(".ingredientes"))
 
 
-# ---------- Orçamentos de bolos ----------
+# ---------- Orçamentos do DeliciArt (bolos, brigadeiros, bolachas...) ----------
 
 # Valores do orçamento que vêm da configuração: campo do formulário -> chave na tabela config.
 PREDEFINICOES_BOLO = {
@@ -452,7 +452,7 @@ def _dados_completos(dados):
     return {**base, **dados}
 
 
-def _ler_orcamento(db, sem_nome="Dá um nome ao orçamento (ex.: Bolo de anos da Maria)."):
+def _ler_orcamento(db, sem_nome="Dá um nome ao orçamento (ex.: Bolo de anos da Maria ou Caixa de 24 brigadeiros)."):
     """Lê o formulário do orçamento (ou do pack). Devolve (colunas, dados) ou None se faltar o nome."""
     f = request.form
     nome = f.get("nome", "").strip()

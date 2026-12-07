@@ -8,7 +8,7 @@
 </div>
 {% if not atual %}
   <p class="muted" style="margin-top: -.5rem">Regista aqui o que os clientes te pedem. Depois carregas em "Fazer orçamento" e abre o
-    orçamento de bolos ou a calculadora da Impressão 3D, já com o cliente e o pedido.</p>
+    orçamento do DeliciArt ou a calculadora da Impressão 3D, já com o cliente e o pedido.</p>
 {% endif %}
 
 <section class="cartao">
@@ -31,7 +31,7 @@
       </label>
     {% endif %}
     <label class="largo">O que foi pedido
-      <textarea name="descricao" rows="3" required placeholder="ex.: Bolo de anos para 20 pessoas, tema unicórnio · ou: 10 porta-chaves com nome">{{ atual.descricao if atual }}</textarea></label>
+      <textarea name="descricao" rows="3" required placeholder="ex.: Bolo de anos para 20 pessoas · Caixa de 24 brigadeiros · 10 porta-chaves com nome">{{ atual.descricao if atual }}</textarea></label>
     <label class="largo">Notas<input name="notas" value="{{ atual.notas if atual }}" placeholder="opcional: cores, alergias, orçamento do cliente…"></label>
     <div class="acoes" style="justify-content: flex-start">
       <button type="submit">{{ 'Guardar pedido' if atual else 'Registar pedido' }}</button>
