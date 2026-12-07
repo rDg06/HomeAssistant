@@ -57,6 +57,10 @@
                   <button class="pequeno">{{ texto }}</button>
                 </form>
                 <a class="botao secundario pequeno" href="{{ url_for('.editar_venda', id=v.id) }}">Editar</a>
+                <form method="post" action="{{ url_for('.apagar_venda', id=v.id) }}" data-confirmar="Apagar esta encomenda?">
+                  <input type="hidden" name="mes" value="{{ mes }}">
+                  <button class="perigo pequeno">Apagar</button>
+                </form>
               </div>
             </td>
           </tr>

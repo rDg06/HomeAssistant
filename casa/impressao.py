@@ -524,6 +524,11 @@ def apagar_venda(id):
     desligar_pedido(db, venda_id=id)
     db.execute("DELETE FROM vendas WHERE id = ?", (id,))
     db.commit()
+    mes = request.form.get("mes", "")
+    if mes_valido(mes):
+        # Apagada nas encomendas em curso: volta ao mesmo sítio do painel.
+        flash("Encomenda apagada.", "ok")
+        return redirect(url_for(".painel", mes=mes, _anchor="encomendas"))
     flash("Venda apagada.", "ok")
     return redirect(_ir_para_vendas(venda["data"][:7] if venda else None))
 
