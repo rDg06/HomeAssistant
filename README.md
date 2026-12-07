@@ -5,14 +5,23 @@ App para as coisas cá de casa, feita para usar no computador e no telemóvel:
 - **Gastos**: gastos do mês por categoria (a partir de Novembro de 2026), gráfico por categoria, rendimentos
   do Rodrigo e da Carina (salário, cartão refeição e extra), saldo do mês, despesas fixas (Netflix, ginásio...)
   lançadas com um botão, e categorias editáveis.
-- **Impressão 3D**: calculadora de custo igual à folha da Bambu Lab A1 (filamento, eletricidade, desgaste,
-  falhas, mão de obra e margem), peças guardadas, orçamento com vários pedidos e registo de vendas com lucro.
+  Tab **Ano** com os totais e um gráfico de rendimentos e gastos mês a mês.
+- **Impressão 3D**: calculadora de custo da Bambu Lab A1 (filamento, eletricidade, desgaste, licença do Claude,
+  falhas, mão de obra e margem), peças guardadas, orçamento com várias peças, texto para o cliente (copiar ou
+  WhatsApp) e vendas com lucro. O **Painel** mostra o mês, as encomendas em curso
+  (Por imprimir → Impressa → Entregue → Paga) e as vendas.
 - **DeliciArt**:
-  - **Orçamentos de bolos**: massa, recheio e cobertura a partir das receitas, caixa e decoração, luz do forno,
-    mão de obra e margem, com preço por fatia, texto para enviar ao cliente e resumo por mês.
+  - **Orçamentos** para qualquer encomenda (bolo, brigadeiros, bolachas...): receitas, caixa e decoração, luz
+    do forno, mão de obra e margem, mais packs com preço fixo. Estado de cada encomenda
+    (Por confirmar → Confirmado → Feito → Entregue → Pago), próximas entregas e resumo por mês. Os
+    "Por confirmar" não contam nos totais.
+  - **Packs**: produtos com preço fixo (ex.: Pack 12 brigadeiros), com o custo atualizado pelos ingredientes.
   - **Receitas** com o custo total e por porção.
   - **Ingredientes e preços**: com o link do produto no Continente, o preço é atualizado sozinho uma vez
-    por mês. Os extras dos bolos (caixa, velas...) também têm aqui o seu preço.
+    por mês. Os extras (caixa, velas...) também têm aqui o seu preço.
+- **Pedidos**: o que os clientes pedem (3D ou DeliciArt), antes do orçamento. "Fazer orçamento" abre o
+  orçamento ou a calculadora já preenchidos, e o pedido acompanha o estado do orçamento ou da venda.
+- **Resumo**: totais do ano e tabela mês a mês com a casa, a Impressão 3D e o DeliciArt.
 
 Feita em Python + Flask. Os dados ficam em `instance/casa.db` (SQLite), que não vai para o GitHub.
 

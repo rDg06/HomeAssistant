@@ -5,7 +5,7 @@ from datetime import date
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from . import ordem
-from .pedidos import ligar as ligar_pedido, obter as obter_pedido
+from .pedidos import desligar as desligar_pedido, ligar as ligar_pedido, obter as obter_pedido
 from .db import get_db
 from .util import data_valida, existe, hoje_mes, mes_valido, parse_num
 
@@ -521,6 +521,7 @@ def mudar_estado(id):
 def apagar_venda(id):
     db = get_db()
     venda = db.execute("SELECT data FROM vendas WHERE id = ?", (id,)).fetchone()
+    desligar_pedido(db, venda_id=id)
     db.execute("DELETE FROM vendas WHERE id = ?", (id,))
     db.commit()
     flash("Venda apagada.", "ok")

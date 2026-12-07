@@ -262,6 +262,14 @@
   const v = nome => Math.max(0, lerNum(form.elements[nome].value));
   let atual = {};
 
+  // Preço por unidade de uma linha de pack; vazio fica o preço do pack (como ao guardar).
+  function precoPack(tr) {
+    const opcao = tr.querySelector('select').selectedOptions[0];
+    if (!opcao || !opcao.value) return 0;
+    const campo = tr.querySelector('[name=pack_preco]').value;
+    return Math.max(0, lerNum(campo === '' ? opcao.dataset.preco : campo));
+  }
+
   // Mesmas contas que calcular_bolo() em receitas.py.
   function calcular() {
     const r = { ingredientes: 0, extras: 0 };
@@ -282,7 +290,7 @@
     for (const tr of document.querySelectorAll('#packs tr')) {
       const opcao = tr.querySelector('select').selectedOptions[0];
       const qtd = Math.max(0, lerNum(tr.querySelector('[name=pack_qtd]').value || 1));
-      const preco = opcao && opcao.value ? Math.max(0, lerNum(tr.querySelector('[name=pack_preco]').value)) : 0;
+      const preco = precoPack(tr);
       tr.querySelector('.custo').textContent = fmtEur(qtd * preco);
       r.packs_preco += qtd * preco;
       r.packs_custo += opcao && opcao.value ? qtd * parseFloat(opcao.dataset.custo) : 0;
@@ -296,7 +304,8 @@
     r.custo = custoMedida + r.packs_custo;
     r.preco_sugerido = custoMedida + r.margem + r.packs_preco;
     r.preco = r.preco_medida + r.packs_preco;
-    r.lucro = r.preco - r.custo;
+    // Com o preço e o custo ao cêntimo, como ficam guardados (assim o lucro é igual ao da lista).
+    r.lucro = Math.round(r.preco * 100) / 100 - Math.round(r.custo * 100) / 100;
     for (const linha of document.querySelectorAll('.linha-packs')) linha.hidden = !r.packs_preco && !r.packs_custo;
 
     for (const el of document.querySelectorAll('[data-r]')) el.textContent = fmtEur(r[el.dataset.r]);
@@ -362,7 +371,7 @@
       if (atual.preco_medida) linhas.push(`${form.elements.nome.value.trim() || 'Por medida'}: ${fmtEur(atual.preco_medida)}` + (fatias ? ` (${fatias} unidades)` : ''));
       for (const tr of packs) {
         const qtd = Math.max(1, lerNum(tr.querySelector('[name=pack_qtd]').value || 1));
-        const preco = lerNum(tr.querySelector('[name=pack_preco]').value);
+        const preco = precoPack(tr);
         linhas.push(`${qtd} × ${tr.querySelector('select').selectedOptions[0].dataset.nome}: ${fmtEur(qtd * preco)}`);
       }
       linhas.push(`Total: ${fmtEur(atual.preco)}`);

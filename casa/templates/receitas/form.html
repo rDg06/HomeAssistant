@@ -85,12 +85,13 @@
     let total = 0;
     for (const tr of corpo.querySelectorAll('tr')) {
       const ing = ING[tr.querySelector('select').value];
-      const custo = ing ? lerNum(tr.querySelector('input').value) * ing.preco : 0;
+      // Quantidades negativas não contam (como ao guardar).
+      const custo = ing ? Math.max(0, lerNum(tr.querySelector('input').value)) * ing.preco : 0;
       tr.querySelector('.unidade').textContent = ing ? ing.unidade : '';
       tr.querySelector('.custo').textContent = fmtEur(custo);
       total += custo;
     }
-    const porcoes = parseInt(form.elements.porcoes.value) || 1;
+    const porcoes = Math.max(1, parseInt(form.elements.porcoes.value) || 1);
     document.getElementById('total').textContent = fmtEur(total);
     document.getElementById('por-porcao').textContent = fmtEur(total / porcoes);
   }

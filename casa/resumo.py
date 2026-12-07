@@ -41,7 +41,7 @@ def pagina():
     meses = []
     for m in range(1, 13):
         chave, mm = f"{ano}-{m:02d}", f"{m:02d}"
-        if chave > atual and mm not in gastos and mm not in vendas and mm not in bolos:
+        if chave > atual and not any(mm in d for d in (gastos, rendimentos, vendas, bolos)):
             continue  # meses futuros sem nada registado
         v, b = vendas.get(mm), bolos.get(mm)
         linha = {

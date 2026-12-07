@@ -42,6 +42,16 @@ def ligar(db, pedido_id, estado, orcamento_id=None, venda_id=None):
     )
 
 
+def desligar(db, orcamento_id=None, venda_id=None):
+    """Antes de apagar um orçamento ou uma venda: o pedido de onde saiu volta a "novo" (já não tem orçamento).
+    Um pedido recusado não muda."""
+    db.execute(
+        """UPDATE pedidos SET estado = 'novo' WHERE estado != 'recusado'
+           AND ((? IS NOT NULL AND orcamento_id = ?) OR (? IS NOT NULL AND venda_id = ?))""",
+        (orcamento_id, orcamento_id, venda_id, venda_id),
+    )
+
+
 def _ler():
     f = request.form
     return {

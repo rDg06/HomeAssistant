@@ -5,7 +5,7 @@ from datetime import date, datetime
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from . import ordem, precos
-from .pedidos import ligar as ligar_pedido, obter as obter_pedido
+from .pedidos import desligar as desligar_pedido, ligar as ligar_pedido, obter as obter_pedido
 from .db import get_db
 from .util import data_valida, eur, mes_valido, parse_num, sem_acentos
 
@@ -578,9 +578,12 @@ def orcamento(id=None):
                            preco=round(r["preco"], 2))
             if atual is None:
                 id = db.execute(
-                    """INSERT INTO orcamentos_bolo (nome, cliente, data_entrega, fatias, notas, dados, custo, preco, estado)
-                       VALUES (:nome, :cliente, :data_entrega, :fatias, :notas, :dados, :custo, :preco, :estado)""",
-                    colunas,
+                    """INSERT INTO orcamentos_bolo (nome, cliente, data_entrega, fatias, notas, dados, custo, preco, estado,
+                                                   criado_em)
+                       VALUES (:nome, :cliente, :data_entrega, :fatias, :notas, :dados, :custo, :preco, :estado,
+                               :criado_em)""",
+                    # A data de hoje em Portugal (a do SQLite é em UTC e, de madrugada, ainda pode ser ontem).
+                    dict(colunas, criado_em=date.today().isoformat()),
                 ).lastrowid
                 # Orçamento feito a partir de um pedido: ficam ligados
                 ligar_pedido(db, request.form.get("pedido_id", type=int), "orcamentado", orcamento_id=id)
@@ -715,10 +718,10 @@ def duplicar_orcamento(id):
     if db.execute("SELECT 1 FROM orcamentos_bolo WHERE id = ?", (id,)).fetchone() is None:
         abort(404)
     novo = db.execute(
-        """INSERT INTO orcamentos_bolo (nome, cliente, data_entrega, fatias, notas, dados, custo, preco, estado)
-           SELECT nome || ' (cópia)', '', NULL, fatias, notas, dados, custo, preco, 'por_confirmar'
+        """INSERT INTO orcamentos_bolo (nome, cliente, data_entrega, fatias, notas, dados, custo, preco, estado, criado_em)
+           SELECT nome || ' (cópia)', '', NULL, fatias, notas, dados, custo, preco, 'por_confirmar', ?
            FROM orcamentos_bolo WHERE id = ?""",
-        (id,),
+        (date.today().isoformat(), id),
     ).lastrowid
     db.commit()
     flash("Orçamento duplicado. Muda o cliente e o que for diferente.", "ok")
@@ -728,6 +731,7 @@ def duplicar_orcamento(id):
 @bp.post("/orcamentos/<int:id>/apagar")
 def apagar_orcamento(id):
     db = get_db()
+    desligar_pedido(db, orcamento_id=id)
     db.execute("DELETE FROM orcamentos_bolo WHERE id = ?", (id,))
     db.commit()
     flash("Orçamento apagado.", "ok")
