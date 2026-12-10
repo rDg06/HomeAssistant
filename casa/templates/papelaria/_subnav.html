@@ -1,0 +1,4 @@
+<nav class="subnav">
+  <a href="{{ url_for('papelaria.produtos') }}" class="{{ 'ativo' if request.endpoint in ('papelaria.produtos', 'papelaria.produto') }}">Produtos</a>
+  <a href="{{ url_for('papelaria.materiais') }}" class="{{ 'ativo' if request.endpoint == 'papelaria.materiais' }}">Materiais e custos</a>
+</nav>

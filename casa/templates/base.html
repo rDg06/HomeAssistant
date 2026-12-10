@@ -18,6 +18,7 @@
         <a href="{{ url_for('gastos.lista') }}" class="{{ 'ativo' if request.blueprint == 'gastos' }}">Gastos</a>
         <a href="{{ url_for('impressao.painel') }}" class="{{ 'ativo' if request.blueprint == 'impressao' }}">Impressão 3D</a>
         <a href="{{ url_for('receitas.orcamentos') }}" class="{{ 'ativo' if request.blueprint == 'receitas' }}">DeliciArt</a>
+        <a href="{{ url_for('papelaria.produtos') }}" class="{{ 'ativo' if request.blueprint == 'papelaria' }}">Papelaria</a>
         <a href="{{ url_for('pedidos.lista') }}" class="{{ 'ativo' if request.blueprint == 'pedidos' }}">Pedidos{% if n_pedidos %} <span class="contador" title="{{ n_pedidos }} em aberto">{{ n_pedidos }}</span>{% endif %}</a>
         <a href="{{ url_for('resumo.pagina') }}" class="{{ 'ativo' if request.blueprint == 'resumo' }}">Resumo</a>
       </nav>

@@ -626,3 +626,7 @@ details.guardadas[open] > summary { margin-bottom: .5rem; }
 @media (max-width: 640px) {
   .fotos-pedido.grandes img { width: 6.5rem; height: 6.5rem; }
 }
+
+/* Papelaria: campos numéricos estreitos nas tabelas editáveis e aviso do preço de referência */
+.campo-num { max-width: 6rem; margin-left: auto; display: block; text-align: right; }
+.detalhe tr.aviso-ref td { color: var(--danger); font-weight: 600; }

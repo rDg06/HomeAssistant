@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ajuda %}
+{% block titulo %}Produtos · Papelaria{% endblock %}
+{% block conteudo %}
+{% include "papelaria/_subnav.html" %}
+
+<div class="cabecalho">
+  <h1>Produtos</h1>
+  <a class="botao" href="{{ url_for('.produto') }}">+ Novo produto</a>
+</div>
+<p class="muted" style="margin-top: -.5rem">Topos de bolo, convites, etiquetas, lembranças… O preço acompanha os preços dos
+  materiais e as <a href="{{ url_for('.materiais', _anchor='definicoes') }}">definições</a>{{ ' (isento de IVA)' if cfg.pap_iva_isento }}.</p>
+
+<section class="cartao">
+  {% if produtos %}
+    <div class="tabela">
+      <table class="responsiva">
+        <thead>
+          <tr><th>Produto</th><th class="num">Custo</th><th class="num">Preço</th><th class="num">Lucro</th>
+              <th class="num">Por hora {{ ajuda('O lucro mais a tua mão de obra, a dividir pelo tempo de trabalho de uma peça.') }}</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for p in produtos %}
+            <tr>
+              <td class="titulo">{{ p.nome }}
+                {% if p.r.taxa_design %}<div class="muted pequeno">+ {{ p.r.taxa_design|eur_dec }} de design por encomenda</div>{% endif %}
+                {% if p.r.aviso_referencia %}<div class="negativo pequeno">{{ '%+d'|format(p.r.diferenca_pct|int) }}% face ao mercado ({{ p.r.referencia|eur_dec }})</div>{% endif %}
+              </td>
+              <td class="num" data-rotulo="Custo">{{ p.r.custo|eur_dec }}</td>
+              <td class="num" data-rotulo="Preço"><b>{{ p.r.final|eur_dec }}</b></td>
+              <td class="num {{ 'negativo' if p.r.lucro < 0 else 'positivo' }}" data-rotulo="Lucro">{{ p.r.lucro|eur_dec }}</td>
+              <td class="num" data-rotulo="Por hora">{{ p.r.lucro_hora|eur_dec if p.r.lucro_hora is not none else '—' }}</td>
+              <td>
+                <div class="acoes">
+                  <a class="botao secundario pequeno" href="{{ url_for('.produto', id=p.id) }}">Editar</a>
+                  <form method="post" action="{{ url_for('.apagar_produto', id=p.id) }}" data-confirmar="Apagar este produto?">
+                    <button class="perigo pequeno">Apagar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="vazio">Ainda não tens produtos. Começa pelos <a href="{{ url_for('.materiais') }}">materiais e custos</a>
+      e depois <a href="{{ url_for('.produto') }}">cria um produto</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

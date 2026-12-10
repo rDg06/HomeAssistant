@@ -52,11 +52,14 @@ Flask + SQLite, sem bibliotecas além de Flask, Waitress e truststore.
 | `casa/receitas.py` | DeliciArt: receitas, ingredientes, orçamentos, packs, extras |
 | `casa/precos.py` | Preços dos ingredientes a partir das páginas do Continente |
 | `casa/pedidos.py` | Pedidos dos clientes antes do orçamento |
+| `casa/papelaria.py` | Papelaria: materiais e custos, produtos |
+| `casa/calculo_papelaria.py` | Contas da papelaria (Decimal, sem Flask); igual ao JavaScript de `papelaria/produto.html` |
 | `casa/resumo.py` | Página Resumo (todos os meses das três áreas) |
 | `casa/ordem.py` | Ordem alfabética e ordem à mão (arrastar) das listas de configuração |
 | `casa/backup.py` | Cópias de segurança semanais em uma ou mais pastas |
 | `casa/configuracoes.py` | Página ⚙ Configurações (cópias, palavra-passe, quem pagou por defeito) |
 | `casa/templates/impressao/_formula.html` | Fórmula do custo 3D em JavaScript (igual a `calcular()` em Python) |
+| `testes/` | Testes com `unittest`: `.venv\Scripts\python -m unittest discover testes` |
 
 **Atenção:** o Waitress guarda os templates em memória. Depois de mudar um template é preciso reiniciar a app.
 
@@ -70,13 +73,13 @@ Numeradas em `MIGRACOES` (`casa/db.py`); cada base de dados guarda a última que
 - **18 e 19 estão reservadas** (`SELECT 1;`): foram usadas por um teste desfeito (campo de design e custo do
   software). A base de dados deste PC ficou com a coluna `pecas.design_min` e as definições `software_mes` e
   `design_horas_mes`, que não têm efeito.
-- Última migração: **22** (fotos dos pedidos). A próxima é a **23**.
+- Última migração: **23** (papelaria). A próxima é a **24**.
 
 Resumo: 2 valores da A1 · 3 rendimentos · 4 definições · 5 despesas fixas · 6 link do Continente ·
 7 orçamentos de bolos · 8 extras dos bolos · 9 vendas com várias peças · 10 ordem das listas ·
 11 mão de obra por venda · 12 quem pagou · 13 peças por impressão · 14 estado das vendas 3D ·
 15 estado dos orçamentos · 16/17 packs · 18/19 reservadas · 20 licença do Claude · 21 pedidos ·
-22 fotos dos pedidos.
+22 fotos dos pedidos · 23 papelaria.
 
 ## Regras e decisões por área
 
@@ -136,6 +139,27 @@ Resumo: 2 valores da A1 · 3 rendimentos · 4 definições · 5 despesas fixas �
   por envio. Miniaturas na lista; tocar abre a foto; apagar faz-se em Editar. As cópias de segurança copiam
   as fotos novas para `<pasta>/fotos_pedidos` (as apagadas na app ficam na cópia).
 
+### Papelaria
+- Papelaria personalizada (topos de bolo, convites, etiquetas, lembranças) com a **Epson ET-2850** e a **Cricut**.
+  Menu de cima entre DeliciArt e Pedidos. Tabs: **Produtos** e **Materiais e custos** (materiais, custos fixos,
+  definições).
+- Feito em duas partes, como o Rodrigo preferiu experimentar primeiro. **1.ª parte (feita):** materiais, custos
+  fixos, definições e produtos com o detalhe do preço. **2.ª parte (por fazer, só se ele quiser):** orçamentos
+  com vários produtos (taxa de design, portes, desconto, valor mínimo), kits, versão para o cliente com o botão
+  "Guardar PDF" do browser (sem bibliotecas), área "Papelaria" nos Pedidos, cartão na página inicial e coluna no
+  Resumo. Estados iguais aos do DeliciArt. Na taxa de design do orçamento: cada produto conta uma vez; num kit
+  conta só a mais alta.
+- **Fórmula por peça:** materiais + tinta (custo de uma página × páginas × cobertura 1/2/4) + desgaste
+  (custo de um corte × cortes) + mão de obra (minutos × €/h) + custos fixos por peça
+  ((mensais + equipamentos ÷ meses) ÷ peças por mês). Preço sem IVA = custo × (1 + margem), subido para
+  compensar a taxa da plataforma (÷ (1 − taxa)). IVA 23% ou isento (art. 53.º CIVA, ligado por defeito).
+  Lucro por hora = (lucro + mão de obra) ÷ horas. Aviso se o preço ficar a mais de 30% do preço no mercado.
+- **Tinta e desgaste são materiais** (categorias "tinta" e "desgaste"): a quantidade é o rendimento em páginas ou
+  os cortes que duram. O custo de uma página é a soma das 4 garrafas; o de um corte, tapete + lâmina. Não se
+  escolhem como materiais do produto.
+- Contas com `Decimal`, arredondadas só no fim. O JavaScript do formulário usa números normais (pode diferir
+  1 cêntimo em casos raros; o valor que conta é o do Python). Definições na tabela `config` (chaves `pap_*`).
+
 ### Resumo e geral
 - **Resumo:** totais do ano e tabela mês a mês com Casa, Impressão 3D e DeliciArt.
 - Listas de configuração (categorias, filamentos, ingredientes, extras) por ordem alfabética sem acentos;
@@ -154,5 +178,6 @@ Resumo: 2 valores da A1 · 3 rendimentos · 4 definições · 5 despesas fixas �
 ## Pendentes e coisas a saber
 
 - Há uma pasta vazia **`C:\RODRIG~1`** criada por engano; pode ser apagada no Explorador de Ficheiros.
-- Os testes automáticos e a app de demonstração (porta 5001, sem palavra-passe) ficaram em pastas temporárias
-  do Claude e podem perder-se. Se fizer falta, recriá-los numa pasta `testes/` do projeto.
+- Os testes da papelaria estão em `testes/`. O teste de fumo das outras áreas e a app de demonstração (porta 5001,
+  sem palavra-passe) ficaram em pastas temporárias do Claude e podem perder-se; se fizer falta, passá-los para
+  `testes/`.

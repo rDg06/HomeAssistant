@@ -200,6 +200,51 @@ MIGRACOES = {
         );
         CREATE INDEX IF NOT EXISTS idx_pedido_fotos ON pedido_fotos(pedido_id);
     """,
+    23: """
+        -- Papelaria personalizada (Epson ET-2850 + Cricut): materiais com preço, custos fixos e produtos.
+        -- A tinta (rendimento em páginas) e o desgaste da Cricut (cortes que duram) são materiais como os outros.
+        CREATE TABLE IF NOT EXISTS pap_materiais (
+            id INTEGER PRIMARY KEY,
+            nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            categoria TEXT NOT NULL DEFAULT 'papel',
+            preco REAL NOT NULL DEFAULT 0,          -- preço de compra
+            quantidade REAL NOT NULL CHECK (quantidade > 0),  -- quantidade comprada (folhas, páginas, cortes...)
+            unidade TEXT NOT NULL DEFAULT 'folha',
+            ordem INTEGER
+        );
+        -- Custos mensais (Canva, Cricut Access) e equipamentos a amortizar (preço ÷ meses).
+        CREATE TABLE IF NOT EXISTS pap_custos_fixos (
+            id INTEGER PRIMARY KEY,
+            nome TEXT NOT NULL,
+            tipo TEXT NOT NULL DEFAULT 'mensal',    -- 'mensal' ou 'equipamento'
+            valor REAL NOT NULL DEFAULT 0,
+            meses INTEGER NOT NULL DEFAULT 1
+        );
+        CREATE TABLE IF NOT EXISTS pap_produtos (
+            id INTEGER PRIMARY KEY,
+            nome TEXT NOT NULL,
+            paginas REAL NOT NULL DEFAULT 0,        -- páginas impressas por peça
+            cobertura INTEGER NOT NULL DEFAULT 1,   -- 1 baixa, 2 média, 4 alta
+            cortes REAL NOT NULL DEFAULT 0,         -- cortes da Cricut por peça
+            minutos REAL NOT NULL DEFAULT 0,        -- tempo de trabalho por peça
+            margem_pct REAL,                        -- vazio = margem das definições
+            taxa_design REAL NOT NULL DEFAULT 0,    -- cobrada uma vez por encomenda
+            preco_referencia REAL,                  -- preço no mercado (opcional)
+            notas TEXT NOT NULL DEFAULT '',
+            criado_em TEXT NOT NULL DEFAULT (date('now', 'localtime'))
+        );
+        CREATE TABLE IF NOT EXISTS pap_produto_materiais (
+            id INTEGER PRIMARY KEY,
+            produto_id INTEGER NOT NULL REFERENCES pap_produtos(id) ON DELETE CASCADE,
+            material_id INTEGER NOT NULL REFERENCES pap_materiais(id) ON DELETE RESTRICT,
+            quantidade REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_pap_produto_materiais ON pap_produto_materiais(produto_id);
+        -- Definições (o valor mínimo por encomenda é usado nos orçamentos)
+        INSERT OR IGNORE INTO config (chave, valor) VALUES
+            ('pap_valor_hora', 10), ('pap_margem_pct', 50), ('pap_iva_pct', 23), ('pap_iva_isento', 1),
+            ('pap_taxa_plataforma_pct', 0), ('pap_minimo', 0), ('pap_pecas_mes', 50);
+    """,
 }
 
 

@@ -19,6 +19,9 @@ App para as coisas cá de casa, feita para usar no computador e no telemóvel:
   - **Receitas** com o custo total e por porção.
   - **Ingredientes e preços**: com o link do produto no Continente, o preço é atualizado sozinho uma vez
     por mês. Os extras (caixa, velas...) também têm aqui o seu preço.
+- **Papelaria** (Epson ET-2850 + Cricut): materiais com preço (papel, vinil, tintas, tapete e lâmina), custos
+  fixos (subscrições e equipamentos), definições (valor por hora, margem, IVA ou isenção, taxa da plataforma) e
+  produtos com o preço calculado: custo, preço com e sem IVA, lucro por peça e por hora.
 - **Pedidos**: o que os clientes pedem (3D ou DeliciArt), antes do orçamento, com fotos (referências,
   esboços...). "Fazer orçamento" abre o orçamento ou a calculadora já preenchidos, e o pedido acompanha o
   estado do orçamento ou da venda.
@@ -45,6 +48,8 @@ python -m venv .venv
 ```
 
 Para desenvolver com recarregamento automático: `.venv\Scripts\python run.py --debug` (só neste PC).
+
+Testes: `.venv\Scripts\python -m unittest discover testes`.
 
 ## No telemóvel
 

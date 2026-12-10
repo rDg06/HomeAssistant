@@ -1,4 +1,4 @@
-"""Ordem das listas de configuração (categorias, filamentos, ingredientes e extras dos bolos).
+"""Ordem das listas de configuração (categorias, filamentos, ingredientes, extras dos bolos e materiais da papelaria).
 
 Por defeito ficam por ordem alfabética (sem distinguir maiúsculas nem acentos). Ao arrastar uma linha, a lista
 passa a ter a ordem escolhida (coluna `ordem`, a começar em 1); "Repor A–Z" volta à ordem alfabética.
@@ -11,7 +11,7 @@ from .db import get_db
 bp = Blueprint("ordem", __name__, url_prefix="/ordem")
 
 # Listas que se podem reordenar (o nome vem do URL, por isso só estas são aceites).
-TABELAS = ("categorias", "filamentos", "ingredientes", "extras_bolo")
+TABELAS = ("categorias", "filamentos", "ingredientes", "extras_bolo", "pap_materiais")
 
 
 def ordenar(alias=""):

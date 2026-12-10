@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ajuda, barra_ordem, corpo_ordem, pega %}
+{% block titulo %}Materiais e custos · Papelaria{% endblock %}
+
+{# Número para um campo: 1.0 fica "1", 0.125 fica "0.125". #}
+{% macro n(valor) %}{{ '%g'|format(valor) }}{% endmacro %}
+
+{% block conteudo %}
+{% include "papelaria/_subnav.html" %}
+<h1>Materiais e custos</h1>
+
+<section class="cartao" id="materiais">
+  <h2>Materiais</h2>
+  <p class="muted pequeno" style="margin-top: -.25rem">O que compras e quanto vem. O custo por unidade sai sozinho e, se mudares
+    um preço, os produtos que o usam mudam logo.
+    <b>Tinta:</b> põe cada garrafa com o rendimento anunciado em páginas.
+    <b>Desgaste:</b> põe o tapete e a lâmina da Cricut com o número de cortes que duram.</p>
+  <form method="post" action="{{ url_for('.guardar_material') }}" class="campos" id="novo-material">
+    <label>Nome<input name="nome" required placeholder="ex.: Papel fotográfico A4 brilhante" autocomplete="off"></label>
+    <label>Categoria
+      <select name="categoria">
+        {% for c in categorias %}<option value="{{ c }}">{{ c|capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    <label><span>Preço de compra (€) {{ ajuda('Quanto pagaste pelo pacote, rolo ou garrafa.') }}</span>
+      <input type="number" name="preco" step="any" min="0" inputmode="decimal" required></label>
+    <label><span>Quantidade comprada {{ ajuda('Quantas folhas tem o pacote, quantos metros tem o rolo. Na tinta, as páginas que a garrafa rende (ex.: 7500). No tapete ou na lâmina, quantos cortes duram.') }}</span>
+      <input type="number" name="quantidade" step="any" min="0" inputmode="decimal" required></label>
+    <label>Unidade
+      <select name="unidade">
+        {% for u in unidades %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="largo"><button type="submit">Adicionar material</button></div>
+  </form>
+
+  <div style="margin-top: 1rem">{{ barra_ordem('pap_materiais', materiais, 'materiais') }}</div>
+  <div class="tabela">
+    <table class="responsiva">
+      <thead><tr><th></th><th>Nome</th><th>Categoria</th><th class="num">Preço</th><th class="num">Quantidade</th><th>Unidade</th>
+        <th class="num">Custo por unidade</th><th></th></tr></thead>
+      <tbody {{ corpo_ordem('pap_materiais') }}>
+        {% for m in materiais %}
+          {% set formulario = 'mat-' ~ m.id %}
+          <tr data-id="{{ m.id }}">
+            {{ pega() }}
+            <td data-rotulo="Nome"><input name="nome" form="{{ formulario }}" value="{{ m.nome }}" required aria-label="Nome"></td>
+            <td data-rotulo="Categoria">
+              <select name="categoria" form="{{ formulario }}" aria-label="Categoria">
+                {% for c in categorias %}<option value="{{ c }}" {{ 'selected' if m.categoria == c }}>{{ c|capitalize }}</option>{% endfor %}
+              </select>
+            </td>
+            <td data-rotulo="Preço (€)"><input type="number" name="preco" form="{{ formulario }}" value="{{ n(m.preco) }}" step="any" min="0" inputmode="decimal" class="campo-num" aria-label="Preço"></td>
+            <td data-rotulo="Quantidade"><input type="number" name="quantidade" form="{{ formulario }}" value="{{ n(m.quantidade) }}" step="any" min="0" inputmode="decimal" class="campo-num" aria-label="Quantidade comprada"></td>
+            <td data-rotulo="Unidade">
+              <select name="unidade" form="{{ formulario }}" aria-label="Unidade">
+                {% for u in unidades %}<option value="{{ u }}" {{ 'selected' if m.unidade == u }}>{{ u }}</option>{% endfor %}
+              </select>
+            </td>
+            <td class="num" data-rotulo="Custo por unidade"><span>{{ custo_unitario(m.preco, m.quantidade)|float|eur_unit }}<span class="muted pequeno"> / {{ m.unidade }}</span></span></td>
+            <td>
+              <div class="acoes">
+                <form method="post" action="{{ url_for('.guardar_material') }}" id="{{ formulario }}">
+                  <input type="hidden" name="id" value="{{ m.id }}">
+                  <button class="secundario pequeno">Guardar</button>
+                </form>
+                <form method="post" action="{{ url_for('.apagar_material', id=m.id) }}" data-confirmar="Apagar este material?">
+                  <button class="perigo pequeno" {{ 'disabled title="Usado em produtos"'|safe if m.n_produtos }}>Apagar</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="vazio">Ainda não há materiais.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted pequeno" style="margin-bottom: 0">
+    Uma página impressa (soma das tintas): <b>{{ custo_pagina|float|eur_unit }}</b> com cobertura baixa
+    · Um corte da Cricut (tapete + lâmina): <b>{{ custo_corte|float|eur_unit }}</b></p>
+</section>
+
+<section class="cartao" id="custos">
+  <h2>Custos fixos</h2>
+  <p class="muted pequeno" style="margin-top: -.25rem">Subscrições que pagas todos os meses (Canva, Cricut Access) e
+    equipamentos que se pagam ao longo dos meses (ex.: a Cricut a 300 € em 36 meses).</p>
+  <form method="post" action="{{ url_for('.guardar_custo') }}" class="campos">
+    <label>Nome<input name="nome" required placeholder="ex.: Canva Pro" autocomplete="off"></label>
+    <label>Tipo
+      <select name="tipo" data-tipo-custo>
+        <option value="mensal">Mensal</option>
+        <option value="equipamento">Equipamento</option>
+      </select>
+    </label>
+    <label><span>Valor (€) {{ ajuda('Mensal: quanto pagas por mês. Equipamento: quanto custou.') }}</span>
+      <input type="number" name="valor" step="any" min="0" inputmode="decimal" required></label>
+    <label data-meses hidden><span>Meses {{ ajuda('Em quantos meses queres que o equipamento se pague (ex.: 36 = 3 anos).') }}</span>
+      <input type="number" name="meses" step="1" min="1" value="36"></label>
+    <div class="largo"><button type="submit">Adicionar custo</button></div>
+  </form>
+
+  {% if custos %}
+    <div class="tabela" style="margin-top: 1rem">
+      <table class="responsiva">
+        <thead><tr><th>Nome</th><th>Tipo</th><th class="num">Valor</th><th class="num">Meses</th><th class="num">Por mês</th><th></th></tr></thead>
+        <tbody>
+          {% for c in custos %}
+            {% set formulario = 'custo-' ~ c.id %}
+            <tr>
+              <td data-rotulo="Nome"><input name="nome" form="{{ formulario }}" value="{{ c.nome }}" required aria-label="Nome"></td>
+              <td data-rotulo="Tipo">
+                <select name="tipo" form="{{ formulario }}" aria-label="Tipo">
+                  <option value="mensal" {{ 'selected' if c.tipo == 'mensal' }}>Mensal</option>
+                  <option value="equipamento" {{ 'selected' if c.tipo == 'equipamento' }}>Equipamento</option>
+                </select>
+              </td>
+              <td data-rotulo="Valor (€)"><input type="number" name="valor" form="{{ formulario }}" value="{{ n(c.valor) }}" step="any" min="0" inputmode="decimal" class="campo-num" aria-label="Valor"></td>
+              <td data-rotulo="Meses"><input type="number" name="meses" form="{{ formulario }}" value="{{ c.meses }}" step="1" min="1" class="campo-num" aria-label="Meses" title="Só conta nos equipamentos"></td>
+              <td class="num" data-rotulo="Por mês">{{ (c.valor / c.meses if c.tipo == 'equipamento' else c.valor)|eur }}</td>
+              <td>
+                <div class="acoes">
+                  <form method="post" action="{{ url_for('.guardar_custo') }}" id="{{ formulario }}">
+                    <input type="hidden" name="id" value="{{ c.id }}">
+                    <button class="secundario pequeno">Guardar</button>
+                  </form>
+                  <form method="post" action="{{ url_for('.apagar_custo', id=c.id) }}" data-confirmar="Apagar este custo?">
+                    <button class="perigo pequeno">Apagar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+  <p class="muted pequeno" style="margin-bottom: 0">
+    Total por mês: <b>{{ fixo_mes|eur_dec }}</b> ÷ {{ cfg.pap_pecas_mes|num }} peças por mês =
+    <b>{{ fixo_peca|float|eur_unit }}</b> por peça</p>
+</section>
+
+<section class="cartao" id="definicoes">
+  <h2>Definições</h2>
+  <form method="post" action="{{ url_for('.guardar_definicoes') }}" class="campos" style="grid-template-columns: repeat(auto-fill, minmax(230px, 1fr))">
+    {% for chave, rotulo, unidade, texto in definicoes %}
+      <label><span>{{ rotulo }} ({{ unidade }}) {{ ajuda(texto) }}</span>
+        <input type="number" name="{{ chave }}" value="{{ '%g'|format(cfg[chave]) }}" step="any" min="0"
+               {{ 'max="99"' if chave == 'pap_taxa_plataforma_pct' }} inputmode="decimal" required>
+      </label>
+    {% endfor %}
+    <label class="largo check"><input type="checkbox" name="pap_iva_isento" value="1" {{ 'checked' if cfg.pap_iva_isento }}>
+      Isento de IVA (art. 53.º do CIVA) {{ ajuda('Regime de isenção para quem fatura pouco por ano. Com isto marcado, os preços não levam IVA.') }}</label>
+    <div class="largo"><button type="submit">Guardar definições</button></div>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Novo material: escolher a categoria propõe a unidade (tinta em páginas, desgaste em cortes).
+  const UNIDADE_DA_CATEGORIA = {{ unidade_da_categoria|tojson }};
+  const novo = document.getElementById('novo-material');
+  novo.elements.categoria.addEventListener('change', e => {
+    novo.elements.unidade.value = UNIDADE_DA_CATEGORIA[e.target.value] || 'folha';
+  });
+  // Novo custo: os meses só interessam aos equipamentos.
+  const tipo = document.querySelector('[data-tipo-custo]');
+  tipo.addEventListener('change', () => { document.querySelector('[data-meses]').hidden = tipo.value !== 'equipamento'; });
+</script>
+{% endblock %}
